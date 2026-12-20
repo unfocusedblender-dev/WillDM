@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -49,6 +49,7 @@ public partial class WillDM{
  var brand=M(Row(new Image{Source=Logo(),Width=42,Height=42},M(T("WillDM",24,white,true),12)),23,25,0,23);
  DockPanel.SetDock(brand,Dock.Top);rail.Children.Add(brand);
  var settings=B("Settings",Settings);settings.Content=Row(Vector("M3 6 H8 M12 6 H21 M3 18 H12 M16 18 H21 M10 4 A2 2 0 1 1 9.99 4 M14 16 A2 2 0 1 1 13.99 16",white),M(T("Settings",15,white,true),12));settings.Background=C("#1D3548");settings.BorderThickness=new Thickness(0);settings.HorizontalContentAlignment=HorizontalAlignment.Left;M(settings,14,10,14,18);DockPanel.SetDock(settings,Dock.Bottom);rail.Children.Add(settings);
+ var updates=B("Check for updates",CheckForUpdates);updates.Content=Row(Vector("M12 3 V15 M7 10 L12 15 17 10 M4 16 V20 H20 V16",white),M(T("Check for updates",14,white),12));updates.Background=Brushes.Transparent;updates.BorderThickness=new Thickness(0);updates.HorizontalContentAlignment=HorizontalAlignment.Left;M(updates,14,0,14,0);DockPanel.SetDock(updates,Dock.Bottom);rail.Children.Add(updates);
  var links=Stack();for(int i=0;i<labels.Length;i++){int k=i;if(i==0||i==6)links.Children.Add(M(T(i==0?"LIBRARY":"FILE TYPES",11,"#98B4CA",true),26,i==0?4:20,0,10));
  var b=nav[i]=B(labels[i],()=>{HideDetails();filter=k;search.Clear();RefreshRows();Fade(list);});b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.BorderThickness=new Thickness(0);b.Padding=new Thickness(12,10,11,10);links.Children.Add(M(b,12,1,12,1));}
  rail.Children.Add(new ScrollViewer{Content=links,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
@@ -74,7 +75,7 @@ public partial class WillDM{
  var hint=M(T("Search files     Ctrl+F",13,grey),13);hint.IsHitTestVisible=false;var field=new Grid();field.Children.Add(search);field.Children.Add(hint);search.TextChanged+=(s,e)=>{hint.Visibility=search.Text==""?Visibility.Visible:Visibility.Collapsed;RefreshRows();};
  var toolsBar=M(Pair(toolsRow,field),0,25,0,17);DockPanel.SetDock(toolsBar,Dock.Top);main.Children.Add(toolsBar);
  SizeChanged+=(s,e)=>{search.Width=ActualWidth<980?135:197;hint.Text=ActualWidth<980?"Search":"Search files    Ctrl+F";rail.Width=ActualWidth<1020?186:217;heading.FontSize=ActualWidth<1020?21:28;};
- var foot=M(Pair(status,T("WillDM   /   3.0.5",12,grey,true)),1,15);DockPanel.SetDock(foot,Dock.Bottom);main.Children.Add(foot);var powerBanner=(FrameworkElement)ShutdownBanner();DockPanel.SetDock(powerBanner,Dock.Bottom);M(powerBanner,0,8,0,0);main.Children.Add(powerBanner);
+ var foot=M(Pair(status,T("WillDM   /   "+ReleaseUpdate.CurrentVersion,12,grey,true)),1,15);DockPanel.SetDock(foot,Dock.Bottom);main.Children.Add(foot);var powerBanner=(FrameworkElement)ShutdownBanner();DockPanel.SetDock(powerBanner,Dock.Bottom);M(powerBanner,0,8,0,0);main.Children.Add(powerBanner);
  var content=new DockPanel();var header=Columns(new UIElement[]{T("File name",13,grey,true),T("Size",13,grey,true),T("Status",13,grey,true),T("Progress",13,grey,true),T("Priority",13,grey,true)});header.Height=43;var h=Box(header,"#F1F5F8",0);DockPanel.SetDock(h,Dock.Top);content.Children.Add(h);
  ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);list.SelectionChanged+=(s,e)=>Enable();list.MouseDoubleClick+=(s,e)=>Details();list.ContextMenu=men;
  var center=new Grid();center.Children.Add(list);empty.HorizontalAlignment=HorizontalAlignment.Center;empty.TextAlignment=TextAlignment.Center;center.Children.Add(empty);var art=Box(Vector("M12 2 V15 M6 9 L12 15 L18 9 M3 14 V19 Q3 21 5 21 H19 Q21 21 21 19 V14",accent,35),"#DDF6F0",24,20);art.HorizontalAlignment=HorizontalAlignment.Center;welcome=Stack(art,M(T("Ready for your first download",22,dark,true),0,20,0,7),T("Paste a link with Ctrl+V or add one below.",14,grey),M(B("Add download",()=>Add(false),true,"M12 4 V20 M4 12 H20"),0,22));foreach(FrameworkElement c in welcome.Children)c.HorizontalAlignment=HorizontalAlignment.Center;welcome.VerticalAlignment=VerticalAlignment.Center;center.Children.Add(welcome);content.Children.Add(center);
@@ -108,3 +109,4 @@ public partial class WillDM{
  welcome.Visibility=jobs.Count==0&&filter==0&&search.Text==""?Visibility.Visible:Visibility.Collapsed;empty.Visibility=pos==0&&welcome.Visibility!=Visibility.Visible?Visibility.Visible:Visibility.Collapsed;empty.Text="No matching downloads";
  status.Text=pos+" shown     •     "+jobs.Count(j=>j.Busy)+" active     •     "+Format(jobs.Sum(j=>j.Rate))+"/s";Enable();}
 }
+

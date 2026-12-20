@@ -20,6 +20,7 @@ Manage files, authorized media and torrents in one desktop library. No WillDM ac
 | Video downloads | Choose available audio language, quality and format for authorized, unprotected video and supported HLS or DASH manifest links. |
 | Torrents | Open BitTorrent v1 magnet links or .torrent files, choose individual files, and manage persistent transfers in the dashboard. |
 | Browser integration | Optional Chrome and Brave companion extension, with a choice to use WillDM or keep the download in the browser. |
+| Software updates | Check the latest stable GitHub release, read its changelog and install the verified package from inside WillDM. |
 | Completion action | Manually arm a one-time PC shutdown after the watched queue completes successfully. A 60-second countdown allows cancellation. Off by default. |
 
 Actual speeds, available video formats and resume support depend on the source. Protected streams and restricted or authenticated sources may be unsupported.
@@ -30,6 +31,10 @@ Actual speeds, available video formats and resume support depend on the source. 
 2. Compare its SHA-256 with the checksum file if desired. The installer is unsigned.
 3. Close any previous WillDM instance, then run the installer. It installs for your Windows account and retrieves missing helper programs from their upstream GitHub releases. Allow approximately 400 MB of disk space plus space for your downloads.
 4. Once installation is complete, select **Open WillDM** or find it in the Windows Start menu.
+
+## Update WillDM
+
+From version 3.0.6, select **Check for updates** below the library in the sidebar. Review the new version and release notes, then select **Download & install**. WillDM verifies the installer against the release SHA-256 checksum before launching it. Finish or pause active transfers first. Setup preserves the queue and preferences and reopens WillDM after installation. For older versions, install the latest setup once to enable this feature.
 
 ## Connect Chrome or Brave manually
 
@@ -60,7 +65,8 @@ Only download or share material when you have permission and the service allows 
 
 ## Build and test
 
-Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, and extension handoff. The browser extension lives in `outputs/Chrome`.
+Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, update package verification, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
+
 
