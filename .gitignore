@@ -1,0 +1,8 @@
+*.exe
+*.zip
+*.part
+*.xml
+*.log
+*.tmp
+*.incoming
+*.waiting

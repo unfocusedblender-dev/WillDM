@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "WillDM Integration",
+  "version": "1.5.1",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAssbdtllZM3i2pF6BvgCLvfxXDacuf0OSQjTttOw47ICxjWHyIjt/LiFlw+3SujFccqq9pHvjXsUlpg1FJJMiM9QfFe/3fUSbbkh4zYU7XDEW9vgkbcFqKspc4OM85ns4XKVJmFGFXy5VDF3tmncdW+EPVbSB4YEjrExHVUgDP9qsN6HFxyO/TgbQfg6q/EY2Eo5c596GpLHdZGWxgUvamFqdrl+P41Dsdx+MADY4D+S7Y4HVZdhFd1yTD83gT8pA2gvV108jGfXtYEyn196E5oDC0BhfnY+o0sbjredkm+MMczYDQKfqqik21P0umlEbTJYJf4EpQOttjZxBhgYQZwIDAQAB",
+  "description": "Send downloads, media links and supported video pages to WillDM.",
+  "permissions": [
+    "nativeMessaging",
+    "downloads",
+    "contextMenus",
+    "activeTab",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Send this video page to WillDM"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "youtube.js"
+      ]
+    }
+  ]
+}
+
+
+

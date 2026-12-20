@@ -1,0 +1,44 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Windows;using System.Windows.Controls;
+using System.Diagnostics;
+using System.Web.Script.Serialization;
+using System.Threading;
+public partial class WillDM{
+ public class Request{public string url;public bool video;public bool automatic;public string name;public long bytes;}
+ static JavaScriptSerializer json=new JavaScriptSerializer();
+ static Stream Output=Console.OpenStandardOutput();
+ static void Answer(object o){
+  var bytes=Encoding.UTF8.GetBytes(json.Serialize(o));
+  var w=new BinaryWriter(Output);w.Write(bytes.Length);w.Write(bytes);w.Flush();
+ }
+ [STAThread] static void Main(string[] args){
+  try{
+   if(args.Length==0||args[0]!="chrome-extension://bchinmcabcndglghfpbcfppkegpkgipc/")throw new Exception("Unknown extension");
+   var reader=new BinaryReader(Console.OpenStandardInput());
+   int size=reader.ReadInt32();if(size<=0||size>65536)throw new Exception("Invalid length");
+   var req=json.Deserialize<Request>(Encoding.UTF8.GetString(reader.ReadBytes(size)));
+   Uri uri;if(!Uri.TryCreate(req.url,UriKind.Absolute,out uri)||!String.IsNullOrEmpty(uri.UserInfo)||(uri.Scheme!="http"&&uri.Scheme!="https")||req.url.Length>12000||req.url.IndexOfAny(new[]{'\r','\n','"','\0'})>=0)throw new Exception("Invalid link");
+   if(!req.video){
+    var app=App();var d=new Window{Title="WillDM   /   Confirm download",Icon=Logo(),Width=505,SizeToContent=SizeToContent.Height,Topmost=true,WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize,FontSize=14};
+    string name=Path.GetFileName(req.name??"");if(string.IsNullOrEmpty(name))name=Path.GetFileName(uri.AbsolutePath);
+    var yes=B("Use WillDM",()=>d.DialogResult=true,true);var no=B(req.automatic?"Keep in browser":"Cancel",()=>d.DialogResult=false);no.IsCancel=true;yes.IsDefault=true;
+    var actions=Row(no,M(yes,10));actions.HorizontalAlignment=HorizontalAlignment.Right;
+    d.Content=M(Stack(T("Download this file?",23,dark,true),M(T(uri.Host,14,grey),0,5,0,19),Box(Stack(T(name,15,dark,true),M(T(req.bytes>0?(req.bytes/1024.0).ToString("N1")+" KiB":"Size unknown",13,grey),0,6)),pale,12,16),M(actions,0,23)),26,25,26,25);
+    if(d.ShowDialog()!=true){Answer(new{ok=false});return;}
+   }
+   string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WillDM");
+   Directory.CreateDirectory(root);
+   string p=Path.Combine(root,Guid.NewGuid().ToString("N"));
+   File.WriteAllLines(p+".tmp",new[]{req.video?"video":req.automatic?"auto":"file",uri.AbsoluteUri,Path.GetFileName((req.name??"").Replace("\r","").Replace("\n","")),req.bytes.ToString()});
+   Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"WillDM.exe"),"--receive");
+   File.Move(p+".tmp",p+".incoming");
+   for(int i=0;;i++){Thread.Sleep(i<50?100:500);
+    if(File.Exists(p+".failed")||File.Exists(p+".cancel")){bool cancel=File.Exists(p+".cancel");File.Delete(p+(cancel?".cancel":".failed"));Answer(new{ok=cancel});return;}
+    if(i>=70){if(!req.automatic||!File.Exists(p+".waiting")||(DateTime.UtcNow-File.GetLastWriteTimeUtc(p+".waiting")).TotalSeconds>30)break;if(i%20==0)Answer(new{pending=true});}
+    if(File.Exists(p+".ok")){File.Delete(p+".ok");Answer(new{ok=true});return;}}
+   File.Delete(p+".incoming");throw new Exception("WillDM did not confirm receipt");
+  }catch(Exception e){Answer(new{ok=false,error=e.Message});}
+ }
+}

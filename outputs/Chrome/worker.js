@@ -1,0 +1,57 @@
+const web=u=>/^https?:\/\//i.test(u||'')
+chrome.runtime.onInstalled.addListener(()=>{
+ chrome.contextMenus.create({id:'file',title:'Download with WillDM',contexts:['link','video','audio','image']})
+ chrome.contextMenus.create({id:'video',title:'Download video from this page',contexts:['page','video','link']})
+ chrome.storage.local.get({auto:true}).then(({auto})=>chrome.contextMenus.create({id:'auto',type:'checkbox',checked:auto,title:'Catch browser downloads',contexts:['action']}))
+})
+async function send(url,video=false){
+ if(!web(url))return false
+ try{
+  const reply=await chrome.runtime.sendNativeMessage('com.willdm.bridge',{url,video})
+  if(reply.error)throw Error(reply.error)
+  await chrome.action.setBadgeText({text:''})
+  return reply.ok===true
+ }catch(e){
+  await chrome.action.setBadgeText({text:'!'})
+  await chrome.action.setTitle({title:'WillDM: '+e.message})
+  return false
+ }
+}
+chrome.contextMenus.onClicked.addListener((i,t)=>{
+ if(i.menuItemId==='auto')chrome.storage.local.set({auto:i.checked})
+ else if(i.menuItemId==='video')send(i.linkUrl||t.url,true)
+ else send(i.srcUrl||i.linkUrl)
+})
+chrome.action.onClicked.addListener(t=>send(t.url,true))
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m.video&&s.tab){send(m.url||s.url||s.tab.url,true).then(reply);return true}
+})
+function handoff(data){
+ return new Promise((resolve,reject)=>{
+  const port=chrome.runtime.connectNative('com.willdm.bridge')
+  port.onDisconnect.addListener(()=>{const error=chrome.runtime.lastError;resolve(false)})
+  port.onMessage.addListener(msg=>{
+   if(msg.pending)return
+   resolve(msg.ok===true)
+   port.disconnect()
+  })
+  port.postMessage(data)
+ })
+}
+chrome.downloads.onCreated.addListener(async d=>{
+ if(d.incognito||d.byExtensionId||d.state!=='in_progress'||d.paused||!web(d.finalUrl||d.url)||d.danger&&d.danger!=='safe'||!(await chrome.storage.local.get({auto:true})).auto)return
+ if(/^(text\/html|application\/xhtml\+xml|text\/uri-list)/i.test(d.mime||''))return
+ try{await chrome.downloads.pause(d.id)}catch{return}
+ try{
+  const [latest]=await chrome.downloads.search({id:d.id})
+  if(!latest||latest.state!=='in_progress')return
+  const url=latest.finalUrl||d.finalUrl||latest.url||d.url
+  const name=(latest.filename||d.filename||'').split(/[\\/]/).pop()
+  const bytes=latest.totalBytes>0?latest.totalBytes:d.totalBytes>0?d.totalBytes:-1
+  if(web(url)&&!(/\.(url|website|webloc|lnk|scf)$/i.test(name))&&await handoff({url,name,bytes,automatic:true,video:false})){
+   await chrome.downloads.cancel(d.id)
+   return
+  }
+ }catch{}
+ await chrome.downloads.resume(d.id).catch(()=>{})
+})
