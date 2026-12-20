@@ -1,8 +1,8 @@
 $ErrorActionPreference="Stop"
 . .\work\wpf-build.ps1
-$engine=@("work\wpf\Engine.cs","work\wpf\Guard.cs","work\wpf\Dialogs.cs","work\wpf\Palette.cs","work\wpf\Shell.cs","work\wpf\TorrentLaunch.cs","work\wpf\TorrentQueue.cs","work\wpf\TorrentPicker.cs")
-foreach($test in @("test","guard-test","torrent-queue-test")){
- $entry=if($test -eq "test"){"Test"}elseif($test -eq "guard-test"){"CheckGuard"}else{"TorrentQueueTest"}
+$engine=@("work\wpf\Engine.cs","work\wpf\Guard.cs","work\wpf\Dialogs.cs","work\wpf\Palette.cs","work\wpf\Shell.cs","work\wpf\TorrentLaunch.cs","work\wpf\TorrentQueue.cs","work\wpf\TorrentPicker.cs","work\wpf\DetailView.cs","work\wpf\AutoShutdown.cs")
+foreach($test in @("test","guard-test","torrent-queue-test","shutdown-test")){
+ $entry=if($test -eq "test"){"Test"}elseif($test -eq "guard-test"){"CheckGuard"}elseif($test -eq "torrent-queue-test"){"TorrentQueueTest"}else{"ShutdownTest"}
  & "$fx\csc.exe" /nologo @refs /r:System.Xaml.dll /r:System.Web.Extensions.dll "/main:$entry" "/out:work\$test.exe" @engine "work\$test.cs"
  if($LASTEXITCODE){throw "Test compile failed"}
 }
@@ -19,3 +19,6 @@ node work\torrent-queue-test.cjs
 if($LASTEXITCODE){throw "Torrent queue test failed"}
 node work/magnet-metadata-test.cjs
 if($LASTEXITCODE){throw "Magnet metadata test failed"}
+
+.\work\shutdown-test.exe
+if($LASTEXITCODE){throw "Power-off eligibility test failed"}

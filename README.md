@@ -45,3 +45,9 @@ WillDM Setup registers magnet links and .torrent files with Windows. Opening eit
 Load a torrent file or magnet link to list the contents. Choose individual files or use Select all and Select none. Magnet links need metadata from peers before files can be selected.
 
 Starting a torrent adds it to the persistent download queue. Background closes only its details window. Use Pause, Resume and Priority from the dashboard. WillDM saves the metadata, file selection and download destination. Resume verifies existing torrent pieces. When WillDM closes, torrent transfers are paused; they can be resumed after reopening. Removing a torrent row keeps its payload files.
+
+### Download details and completion action
+
+Download details now opens within the main WillDM window. Use Back to downloads or Escape to return to the list while the transfer continues. Right-click a row for individual settings, scheduling, priority, the file location and link actions. Set a per-download speed limit in Download settings. A value of -1 inherits the global limit, and 0 means unlimited.
+
+Automatically shutting down the PC is optional, off by default and one-time only. Enable it for a running or queued download using the More menu or Settings. After the watched queue completes successfully, WillDM displays a 60-second countdown with Cancel shutdown. Failed or removed jobs cancel the action; paused or active jobs postpone it. The setting resets when WillDM exits.

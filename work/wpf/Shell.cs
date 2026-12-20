@@ -24,7 +24,7 @@ public partial class WillDM{
  TextBox search=new TextBox{Width=197};TextBlock status=T("",13,grey),heading=T("",28,dark,true),empty=T("",16,grey),sub=T("",13,grey);
  ListBox list=new ListBox{BorderThickness=new Thickness(0),Background=Brushes.White,SelectionMode=SelectionMode.Extended};
  Button[] nav=new Button[11];TextBlock[] counts=new TextBlock[11];Button resume,pause,order;
- Dictionary<Transfer,Window> panels=new Dictionary<Transfer,Window>();
+
  string[] levels={"Low","Normal","High"};
  [STAThread]public static void Main(string[] args){
  if(args.Length>0&&args[0]!="--receive"){try{QueueTorrentOpen(args.Length==2&&args[0]=="--open-torrent"?args[1]:args[0]);}catch(Exception ex){MessageBox.Show(ex.Message,"WillDM");return;}}
@@ -41,8 +41,8 @@ public partial class WillDM{
  if(File.Exists(prefs))try{var p=File.ReadAllLines(prefs);slots=int.Parse(p[1]);cap=int.Parse(p[2]);previews=bool.Parse(p[3]);folder=p[0];}catch{}
  Shell();RefreshRows();
  var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};timer.Tick+=(s,e)=>TickQueue();timer.Start();
- Closing+=(s,e)=>{closing=true;timer.Stop();ReportBrowser();Pause(jobs.Where(x=>x.Busy));var stopLimit=DateTime.UtcNow.AddSeconds(3);while(jobs.Any(j=>j.IsTorrent&&j.Busy)&&DateTime.UtcNow<stopLimit)Thread.Sleep(30);if(jobs.Any(j=>j.IsTorrent&&j.Busy)){closing=false;timer.Start();e.Cancel=true;MessageBox.Show("Pausing torrent transfers. Close WillDM again in a moment.");}Save();};
- KeyDown+=(s,e)=>{if(Keyboard.Modifiers!=ModifierKeys.Control)return;if(e.Key==Key.F){search.Focus();e.Handled=true;}if(e.Key==Key.N)Add(false);if(e.Key==Key.V&&!search.IsKeyboardFocused){var v=Clipboard.GetText().Trim();if(v.StartsWith("magnet:?"))Torrent(v);else Add(false);e.Handled=true;}};}
+ Closing+=(s,e)=>{if(!closing&&(jobs.Any(j=>j.Busy)||activeMedia>0)){var choice=MessageBox.Show("Downloads are running. Keep WillDM running in the background? Choose No to exit and pause the current queue.","WillDM",MessageBoxButton.YesNoCancel,MessageBoxImage.Question);if(choice!=MessageBoxResult.No){e.Cancel=true;if(choice==MessageBoxResult.Yes)WindowState=WindowState.Minimized;return;}}CancelShutdown();closing=true;timer.Stop();ReportBrowser();Pause(jobs.Where(x=>x.Busy));var stopLimit=DateTime.UtcNow.AddSeconds(3);while(jobs.Any(j=>j.IsTorrent&&j.Busy)&&DateTime.UtcNow<stopLimit)Thread.Sleep(30);if(jobs.Any(j=>j.IsTorrent&&j.Busy)){closing=false;timer.Start();e.Cancel=true;MessageBox.Show("Pausing torrent transfers. Close WillDM again in a moment.");}Save();};
+ KeyDown+=(s,e)=>{if(e.Key==Key.Escape&&currentDetail!=null){HideDetails();e.Handled=true;return;}if(Keyboard.Modifiers!=ModifierKeys.Control)return;if(e.Key==Key.F){search.Focus();e.Handled=true;}if(e.Key==Key.N)Add(false);if(e.Key==Key.V&&!search.IsKeyboardFocused){var v=Clipboard.GetText().Trim();if(v.StartsWith("magnet:?"))Torrent(v);else Add(false);e.Handled=true;}};}
  StackPanel welcome;
  void Shell(){
  var rail=new DockPanel{Width=217,Background=C(dark)};
@@ -50,13 +50,22 @@ public partial class WillDM{
  DockPanel.SetDock(brand,Dock.Top);rail.Children.Add(brand);
  var settings=B("Settings",Settings);settings.Content=Row(Vector("M3 6 H8 M12 6 H21 M3 18 H12 M16 18 H21 M10 4 A2 2 0 1 1 9.99 4 M14 16 A2 2 0 1 1 13.99 16",white),M(T("Settings",15,white,true),12));settings.Background=C("#1D3548");settings.BorderThickness=new Thickness(0);settings.HorizontalContentAlignment=HorizontalAlignment.Left;M(settings,14,10,14,18);DockPanel.SetDock(settings,Dock.Bottom);rail.Children.Add(settings);
  var links=Stack();for(int i=0;i<labels.Length;i++){int k=i;if(i==0||i==6)links.Children.Add(M(T(i==0?"LIBRARY":"FILE TYPES",11,"#98B4CA",true),26,i==0?4:20,0,10));
- var b=nav[i]=B(labels[i],()=>{filter=k;search.Clear();RefreshRows();Fade(list);});b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.BorderThickness=new Thickness(0);b.Padding=new Thickness(12,10,11,10);links.Children.Add(M(b,12,1,12,1));}
+ var b=nav[i]=B(labels[i],()=>{HideDetails();filter=k;search.Clear();RefreshRows();Fade(list);});b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.BorderThickness=new Thickness(0);b.Padding=new Thickness(12,10,11,10);links.Children.Add(M(b,12,1,12,1));}
  rail.Children.Add(new ScrollViewer{Content=links,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
  var main=new DockPanel{Margin=new Thickness(26,25,26,17)};
  var buttons=Row(B("Torrent",()=>Torrent(""),false,"M5 15 L11 6 L19 16 Z M12 2 A3 3 0 1 1 11.99 2 M5 15 A3 3 0 1 1 4.99 15 M19 15 A3 3 0 1 1 18.99 15"),M(B("Video link",()=>Add(true),false,icons[6]),9,0,9),B("Add download",()=>Add(false),true,"M12 4 V20 M4 12 H20"));
  var top=Pair(Stack(heading,M(sub,0,4)),buttons);DockPanel.SetDock(top,Dock.Top);main.Children.Add(top);
  var men=new ContextMenu();Action<string,Action> item=(text,fn)=>{var mi=new MenuItem{Header=text};mi.Click+=(s,e)=>{fn();Save();RefreshRows();};men.Items.Add(mi);};
- item("Details",Details);item("Remove from list",Remove);men.Items.Add(new Separator());item("Pause all",()=>Pause(jobs));item("Resume paused",()=>Resume(jobs.Where(j=>j.State=="Paused")));
+ item("Download details",Details);
+ item("Per-download settings",()=>DownloadOptions(Selected().FirstOrDefault()));
+ item("Pause selected",()=>Pause(Selected()));item("Resume selected",()=>Resume(Selected()));
+ item("Open file",()=>{var j=Selected().FirstOrDefault();if(j!=null&&j.State=="Finished"){if(j.IsTorrent)Reveal(j);else if(File.Exists(j.PathName))Process.Start(j.PathName);}});
+ item("Open folder",()=>Reveal(Selected().FirstOrDefault()));
+ item("Copy download link",()=>{var j=Selected().FirstOrDefault();if(j!=null)Clipboard.SetText(j.Url);});
+ item("Remove from list",Remove);men.Items.Add(new Separator());item("Pause all",()=>Pause(jobs));item("Resume paused",()=>Resume(jobs.Where(j=>j.State=="Paused")));men.Items.Add(new Separator());
+ var power=new MenuItem{Header="Shut down after queue finishes",IsCheckable=true};power.Click+=(s,e)=>{if(power.IsChecked)ArmShutdown();else CancelShutdown();power.IsChecked=shutdownArmed;};men.Items.Add(power);
+ men.Opened+=(s,e)=>{power.IsChecked=shutdownArmed;var selected=Selected();foreach(var menuItem in men.Items.OfType<MenuItem>()){string title=(string)menuItem.Header;if(title=="Download details"||title=="Per-download settings"||title=="Copy download link")menuItem.IsEnabled=selected.Length==1;else if(title=="Pause selected")menuItem.IsEnabled=selected.Any(j=>Outstanding(j)&&j.State!="Pausing");else if(title=="Resume selected")menuItem.IsEnabled=selected.Any(j=>!j.Busy&&j.State!="Finished");else if(title=="Open file")menuItem.IsEnabled=selected.Length==1&&selected[0].State=="Finished";else if(title=="Remove from list")menuItem.IsEnabled=selected.Length>0&&!selected.Any(j=>j.Busy);}};
+ list.PreviewMouseRightButtonDown+=(s,e)=>{var row=ItemsControl.ContainerFromElement(list,e.OriginalSource as DependencyObject) as ListBoxItem;if(row!=null&&!row.IsSelected){list.SelectedItems.Clear();row.IsSelected=true;}};
  var more=B("More  ▾",()=>men.IsOpen=true);men.PlacementTarget=more;men.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
  var priority=new ContextMenu();for(int i=2;i>=0;i--){int k=i;var mi=new MenuItem{Header=levels[k]+" priority"};mi.Click+=(s,e)=>{foreach(var j in Selected().Where(x=>x.State!="Finished"))j.Priority=k;Save();RefreshRows();};priority.Items.Add(mi);}
  order=B("Priority  ▾",()=>priority.IsOpen=true);priority.PlacementTarget=order;priority.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
@@ -65,11 +74,11 @@ public partial class WillDM{
  var hint=M(T("Search files     Ctrl+F",13,grey),13);hint.IsHitTestVisible=false;var field=new Grid();field.Children.Add(search);field.Children.Add(hint);search.TextChanged+=(s,e)=>{hint.Visibility=search.Text==""?Visibility.Visible:Visibility.Collapsed;RefreshRows();};
  var toolsBar=M(Pair(toolsRow,field),0,25,0,17);DockPanel.SetDock(toolsBar,Dock.Top);main.Children.Add(toolsBar);
  SizeChanged+=(s,e)=>{search.Width=ActualWidth<980?135:197;hint.Text=ActualWidth<980?"Search":"Search files    Ctrl+F";rail.Width=ActualWidth<1020?186:217;heading.FontSize=ActualWidth<1020?21:28;};
- var foot=M(Pair(status,T("WillDM   /   3.0.2",12,grey,true)),1,15);DockPanel.SetDock(foot,Dock.Bottom);main.Children.Add(foot);
+ var foot=M(Pair(status,T("WillDM   /   3.0.4",12,grey,true)),1,15);DockPanel.SetDock(foot,Dock.Bottom);main.Children.Add(foot);var powerBanner=(FrameworkElement)ShutdownBanner();DockPanel.SetDock(powerBanner,Dock.Bottom);M(powerBanner,0,8,0,0);main.Children.Add(powerBanner);
  var content=new DockPanel();var header=Columns(new UIElement[]{T("File name",13,grey,true),T("Size",13,grey,true),T("Status",13,grey,true),T("Progress",13,grey,true),T("Priority",13,grey,true)});header.Height=43;var h=Box(header,"#F1F5F8",0);DockPanel.SetDock(h,Dock.Top);content.Children.Add(h);
  ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);list.SelectionChanged+=(s,e)=>Enable();list.MouseDoubleClick+=(s,e)=>Details();list.ContextMenu=men;
  var center=new Grid();center.Children.Add(list);empty.HorizontalAlignment=HorizontalAlignment.Center;empty.TextAlignment=TextAlignment.Center;center.Children.Add(empty);var art=Box(Vector("M12 2 V15 M6 9 L12 15 L18 9 M3 14 V19 Q3 21 5 21 H19 Q21 21 21 19 V14",accent,35),"#DDF6F0",24,20);art.HorizontalAlignment=HorizontalAlignment.Center;welcome=Stack(art,M(T("Ready for your first download",22,dark,true),0,20,0,7),T("Paste a link with Ctrl+V or add one below.",14,grey),M(B("Add download",()=>Add(false),true,"M12 4 V20 M4 12 H20"),0,22));foreach(FrameworkElement c in welcome.Children)c.HorizontalAlignment=HorizontalAlignment.Center;welcome.VerticalAlignment=VerticalAlignment.Center;center.Children.Add(welcome);content.Children.Add(center);
- var card=Box(content,white,14,5);card.BorderThickness=new Thickness(1);card.BorderBrush=C(line);main.Children.Add(card);
+ var card=Box(content,white,14,5);card.BorderThickness=new Thickness(1);card.BorderBrush=C(line);var surface=new Grid();surface.Children.Add(card);detailsLayer=new Grid{Visibility=Visibility.Collapsed,Background=C(pale)};surface.Children.Add(detailsLayer);main.Children.Add(surface);
  var layout=new DockPanel{Background=C("#F9FBFC")};layout.Children.Add(rail);layout.Children.Add(main);Content=layout;}
  static void Fade(UIElement e){e.BeginAnimation(OpacityProperty,new DoubleAnimation(.55,1,TimeSpan.FromMilliseconds(165)));}
  static Grid Columns(UIElement[] elements){

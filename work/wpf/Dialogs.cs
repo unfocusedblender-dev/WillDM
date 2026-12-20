@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 public partial class WillDM{
  Window Dialog(string name,out StackPanel body){
- var d=new Window{Owner=this,Title="WillDM   /   "+name,Icon=Logo(),Width=590,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,FontFamily=FontFamily,FontSize=14,UseLayoutRounding=true,Background=C(white),MaxHeight=SystemParameters.WorkArea.Height};
+ var d=new Window{Owner=this,ShowInTaskbar=false,Title="WillDM   /   "+name,Icon=Logo(),Width=590,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,FontFamily=FontFamily,FontSize=14,UseLayoutRounding=true,Background=C(white),MaxHeight=SystemParameters.WorkArea.Height};
  body=Stack(M(T(name,24,dark,true),0,0,0,18));body.Margin=new Thickness(28);
  d.Content=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};d.Loaded+=(s,e)=>Fade(bodyFor(d));return d;}
  static UIElement bodyFor(Window d){return (UIElement)d.Content;}
@@ -19,9 +19,10 @@ public partial class WillDM{
  static void Actions(StackPanel p,params Button[] b){var row=Row();foreach(var x in b)row.Children.Add(M(x,9));row.HorizontalAlignment=HorizontalAlignment.Right;p.Children.Add(M(row,0,19));}
  void Settings(){
  StackPanel p;var d=Dialog("Settings",out p);var x=Folder(p,folder);var n=Input(p,"Simultaneous direct downloads   ·   1–10",slots.ToString());var speed=Input(p,"Speed limit per file   ·   KiB/s",cap.ToString());p.Children.Add(Note("Use 0 for unlimited speed. Priority applies when a slot opens."));
- var show=new CheckBox{IsChecked=previews,Content="Show progress when a file starts"};p.Children.Add(M(show,0,3,0,18));
- p.Children.Add(T("Chrome and Brave",15,dark,true));p.Children.Add(Note("In Extensions, enable Developer mode and choose Load unpacked. Select the folder below."));p.Children.Add(B("Open extension folder",()=>Open(Path.Combine(root,"Chrome"))));
- Actions(p,B("Cancel",d.Close),B("Save changes",()=>{int a,b;if(!int.TryParse(n.Text,out a)||a<1||a>10||!int.TryParse(speed.Text,out b)||b<0||b>1000000)throw new Exception("Enter 1–10 downloads and a speed from 0 to 1,000,000.");var f=ValidateFolder(x.Text);File.WriteAllLines(prefs,new[]{f,a.ToString(),b.ToString(),show.IsChecked.ToString()});folder=f;slots=a;cap=b;previews=show.IsChecked==true;dirty=true;d.Close();},true));d.ShowDialog();}
+ var show=new CheckBox{IsChecked=previews,Content="Show download details inside the main window when a file starts"};p.Children.Add(M(show,0,3,0,18));
+ var power=new CheckBox{IsChecked=shutdownArmed,Content="Shut down PC after queued downloads finish (one time)"};p.Children.Add(M(power,0,0,0,7));p.Children.Add(Note("Optional. A 60-second cancelable countdown begins when the queue finishes successfully."));
+ p.Children.Add(T("Chrome and Brave",15,dark,true));p.Children.Add(Note("In Extensions, enable Developer mode and choose Load unpacked. In browser download settings, turn off “Ask where to save each file before downloading” so WillDM can show its own destination picker first."));p.Children.Add(B("Open extension folder",()=>Open(Path.Combine(root,"Chrome"))));
+ Actions(p,B("Cancel",d.Close),B("Save changes",()=>{int a,b;if(!int.TryParse(n.Text,out a)||a<1||a>10||!int.TryParse(speed.Text,out b)||b<0||b>1000000)throw new Exception("Enter 1–10 downloads and a speed from 0 to 1,000,000.");var f=ValidateFolder(x.Text);File.WriteAllLines(prefs,new[]{f,a.ToString(),b.ToString(),show.IsChecked.ToString()});folder=f;slots=a;cap=b;previews=show.IsChecked==true;if(power.IsChecked==true&&!shutdownArmed)ArmShutdown();else if(power.IsChecked!=true&&shutdownArmed)CancelShutdown();dirty=true;d.Close();},true));d.ShowDialog();}
  static string ValidateFolder(string f){if(!Path.IsPathRooted(f))throw new Exception("Choose a full destination path.");return Directory.CreateDirectory(f).FullName;}
  void Add(bool video){
  StackPanel p;var d=Dialog(video?"Video link":"Add downloads",out p);string clip="";try{clip=Clipboard.GetText().Trim();}catch{}
@@ -38,21 +39,6 @@ public partial class WillDM{
  void Open(string dir){Directory.CreateDirectory(dir);Process.Start("explorer.exe",Quote(dir));}
  void Reveal(Transfer j){if(j!=null&&j.IsTorrent){Open(j.TorrentFolder);return;}if(j!=null&&File.Exists(j.PathName))Process.Start("explorer.exe","/select,"+Quote(j.PathName));else Open(j==null?folder:Path.GetDirectoryName(j.PathName));}
  void Details(){var j=Selected().FirstOrDefault();if(j!=null)ShowTransfer(j);}
- void ShowTransfer(Transfer j){
- if(panels.ContainsKey(j)){panels[j].Activate();return;}
- StackPanel p;var d=Dialog("Download details",out p);panels[j]=d;
- p.Children.Add(Note(j.PathName));var src=Input(p,"Source",j.Url);src.IsReadOnly=true;
- var summary=T("",15,dark,true);p.Children.Add(M(summary,0,10,0,12));
- var bars=new UniformGridEx();p.Children.Add(bars);var desc=Note("");p.Children.Add(desc);
- var toggle=B("Pause",()=>{if(j.Busy||j.State=="Queued")Pause(new[]{j});else Resume(new[]{j});Save();RefreshRows();},true);
- var open=B("Folder",()=>{if(j.State=="Failed"&&!j.IsTorrent){var u=new Uri(j.Url);if(u.Scheme=="http"||u.Scheme=="https")Process.Start(u.AbsoluteUri);}else Reveal(j);});
- var hide=B("Background",d.Close);Actions(p,hide,open,toggle);
- var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};
- Action paint=()=>{if(!jobs.Contains(j)){d.Close();return;}int n=Math.Max(1,j.Parts);var done=j.State=="Finished";summary.Text=j.State+"    "+Format(j.Done)+" / "+Format(j.Size)+"     "+Format(j.Rate)+"/s";
- if(bars.Children.Count!=n){bars.Children.Clear();for(int i=0;i<n;i++)bars.Children.Add(new ProgressBar{Margin=new Thickness(2),Height=10,Foreground=C(accent)});}
- for(int i=0;i<n;i++){long size=i==n-1?j.Size-j.Size/n*i:j.Size/n;((ProgressBar)bars.Children[i]).Value=done?100:j.IsTorrent&&j.Size>0?Math.Min(100,100.0*j.Done/j.Size):size>0?100.0*j.Received[i]/size:0;}
- desc.Text=j.Error!=""&&(!j.IsTorrent||j.State=="Failed")?j.Error:j.IsTorrent?j.Active+" peers   ·   "+j.TorrentStatus:n+" parts    ·    "+j.Active+" active connections"+(j.Rate>0&&j.Size>j.Done?"    ·    "+Math.Ceiling((j.Size-j.Done)/(double)j.Rate)+" s left":"");toggle.Content=j.State=="Pausing"?"Pausing…":j.Busy||j.State=="Queued"?"Pause":"Resume";toggle.IsEnabled=j.State!="Pausing";toggle.Visibility=done?Visibility.Collapsed:Visibility.Visible;open.Content=j.State=="Failed"&&!j.IsTorrent?"Open source":"Show folder";hide.Content=done?"Close":"Background";};
- timer.Tick+=(s,e)=>paint();d.Closed+=(s,e)=>{timer.Stop();panels.Remove(j);};paint();d.Show();timer.Start();}
  class UniformGridEx:System.Windows.Controls.Primitives.UniformGrid{public UniformGridEx(){Rows=1;}}
  async void Video(string link,string destination=null){
  string target=destination??folder;StackPanel p;var d=Dialog("Choose video quality",out p);var note=Note("Checking available video and audio streams…");p.Children.Add(note);var bar=new ProgressBar{IsIndeterminate=true,Height=5};p.Children.Add(bar);
@@ -72,7 +58,7 @@ public partial class WillDM{
  var title=T("Connecting…",16,accent,true);p.Children.Add(title);
  var bar=new ProgressBar{IsIndeterminate=true,Height=8,Foreground=C(accent)};p.Children.Add(M(bar,0,15,0,15));
  var log=new TextBox{Height=146,TextWrapping=TextWrapping.Wrap,IsReadOnly=true,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};p.Children.Add(log);
- Process current=null;IntPtr group=IntPtr.Zero;bool stopped=false;
+ Process current=null;IntPtr group=IntPtr.Zero;bool stopped=false;bool tracked=false;
  Action stop=()=>{if(current==null||current.HasExited)return;stopped=true;if(group==IntPtr.Zero||!TerminateJobObject(group,1))current.Kill();};
  Button toggle=null;Action start=null;
  start=async()=>{try{
@@ -83,10 +69,10 @@ public partial class WillDM{
  if(percent.Success){bar.IsIndeterminate=false;bar.Value=Math.Min(100,int.Parse(percent.Groups[1].Value));title.Text=text.Trim();}
  else if(text.Length<2048){if(Path.IsPathRooted(text)&&File.Exists(text))saved=text;if(log.Text.Length>14000)log.Clear();log.AppendText(text+"\r\n");log.ScrollToEnd();}
  }));};
- proc.OutputDataReceived+=lineHandler;proc.ErrorDataReceived+=lineHandler;proc.Start();current=proc;group=CreateJobObject(IntPtr.Zero,null);if(group!=IntPtr.Zero&&!AssignProcessToJobObject(group,proc.Handle)){CloseHandle(group);group=IntPtr.Zero;}
+ proc.OutputDataReceived+=lineHandler;proc.ErrorDataReceived+=lineHandler;proc.Start();current=proc;activeMedia++;tracked=true;group=CreateJobObject(IntPtr.Zero,null);if(group!=IntPtr.Zero&&!AssignProcessToJobObject(group,proc.Handle)){CloseHandle(group);group=IntPtr.Zero;}
  proc.BeginOutputReadLine();proc.BeginErrorReadLine();await Task.Run(()=>proc.WaitForExit());await Dispatcher.Yield(DispatcherPriority.Background);
- bool ok=proc.ExitCode==0&&!stopped;bar.IsIndeterminate=false;if(ok)bar.Value=100;title.Text=ok?"Download complete":stopped?"Transfer stopped":"Transfer failed";toggle.Content="Resume";toggle.IsEnabled=!ok;
+ bool ok=proc.ExitCode==0&&!stopped;if(ok)completedMedia++;else failedMedia++;bar.IsIndeterminate=false;if(ok)bar.Value=100;title.Text=ok?"Download complete":stopped?"Transfer stopped":"Transfer failed";toggle.Content="Resume";toggle.IsEnabled=!ok;
  if(ok&&!torrent&&saved!=null&&!jobs.Any(j=>j.PathName==saved)){long bytes=new FileInfo(saved).Length;jobs.Add(new Transfer{Url=link,PathName=saved,Done=bytes,Size=bytes,State="Finished"});Save();RefreshRows();}
- }catch(Exception ex){log.Text=ex.Message;title.Text="Transfer failed";toggle.Content="Retry";}finally{if(group!=IntPtr.Zero)CloseHandle(group);group=IntPtr.Zero;if(current!=null)current.Dispose();current=null;}};
+ }catch(Exception ex){log.Text=ex.Message;title.Text="Transfer failed";toggle.Content="Retry";}finally{if(tracked){activeMedia--;tracked=false;}if(group!=IntPtr.Zero)CloseHandle(group);group=IntPtr.Zero;if(current!=null)current.Dispose();current=null;}};
  toggle=B("Stop",()=>{if(current!=null)stop();else start();},true);Actions(p,B("Open folder",()=>Open(target)),toggle);d.Closing+=(s,e)=>stop();d.Show();start();}
 }

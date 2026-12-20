@@ -150,7 +150,9 @@ public partial class WillDM:Window {
     if(data[0]=="video")Video(link);
     else{
      long expected=-1;if(data.Length>3)long.TryParse(data[3],out expected);
-     Enqueue(link,DateTime.MinValue,data.Length>2?Transfer.SafeName(data[2]):"",expected);
+     string previousFolder=folder;
+     try{if(data.Length>4&&!String.IsNullOrWhiteSpace(data[4]))folder=ValidateFolder(data[4]);Enqueue(link,DateTime.MinValue,data.Length>2?Transfer.SafeName(data[2]):"",expected);}
+     finally{folder=previousFolder;}
      Save();filter=0;search.Clear();RefreshRows();
     }
     if(data[0]=="auto"){string wait=Path.ChangeExtension(p,"waiting");File.Move(p,wait);jobs.Last().Pending=wait;}else File.Move(p,Path.ChangeExtension(p,"ok"));
@@ -162,10 +164,10 @@ public partial class WillDM:Window {
   if(n<0)return "—";double v=n;int k=0;while(v>=1024&&k<4){v/=1024;k++;}return v.ToString("0.#")+" "+new[]{"B","KB","MB","GB","TB"}[k];
  }
  void TickQueue(){
-  if(closing)return;ReportBrowser();Inbox();ProcessTorrentRequests();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
-  foreach(var j in jobs){j.Limit=(int)cap;if(!j.IsTorrent)j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
+  if(closing)return;ReportBrowser();Inbox();ProcessTorrentRequests();CheckShutdown();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
+  foreach(var j in jobs){j.Limit=j.SpeedLimit>=0?j.SpeedLimit:(int)cap;if(!j.IsTorrent)j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
   foreach(var j in Ready(jobs).Take(Math.Max(0,(int)slots-jobs.Count(t=>t.Busy))).ToArray()){
-   j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&panels.Count<3){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{if(j.IsTorrent)j.RunTorrent(Path.Combine(tools,"aria2c.exe"));else j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(!j.IsTorrent&&j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
+   j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&currentDetail==null){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{if(j.IsTorrent)j.RunTorrent(Path.Combine(tools,"aria2c.exe"));else j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(!j.IsTorrent&&j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
   }
   RefreshRows();if(jobs.Any(j=>j.Busy))Save();
  }
