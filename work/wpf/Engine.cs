@@ -179,32 +179,6 @@ public partial class WillDM:Window {
  static Process Helper(string name,string args,string cwd){
   return new Process{StartInfo=new ProcessStartInfo(Path.Combine(tools,name),args){WorkingDirectory=cwd,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=System.Text.Encoding.UTF8,StandardErrorEncoding=System.Text.Encoding.UTF8}};
  }
- public class StreamInfo{
-  public string format_id{get;set;} public int? height{get;set;} public int? width{get;set;}
-  public double? fps{get;set;} public string ext{get;set;} public string vcodec{get;set;}
-  public string acodec{get;set;} public bool? has_drm{get;set;}
-  public double? filesize{get;set;} public double? filesize_approx{get;set;}
-  public string Selector;
- }
- public static List<StreamInfo> Formats(string json){
-  var streams=new JavaScriptSerializer{MaxJsonLength=16000000}.Deserialize<StreamInfo[]>(json)
-    .Where(x=>x.has_drm!=true&&Regex.IsMatch(x.format_id??"","^[a-zA-Z0-9_.-]+$")).ToList();
-  var audio=streams.Where(x=>x.vcodec=="none"&&x.acodec!="none"&&x.acodec!=null).ToList();
-  var options=new List<StreamInfo>();
-  foreach(var v in streams.Where(x=>x.vcodec!="none"&&x.ext!="mhtml"&&(x.height>0||x.vcodec!=null||x.ext=="mp4"||x.ext=="webm"))){
-   v.Selector=v.format_id;
-   if(v.acodec=="none"&&audio.Any()){
-    var a=audio.Where(x=>x.ext==(v.ext=="webm"?"webm":"m4a")).OrderByDescending(x=>x.format_id=="140"||x.format_id=="251").ThenByDescending(x=>x.filesize).FirstOrDefault()??audio.Last();
-    v.Selector+="+"+a.format_id;
-    v.filesize=(v.filesize??v.filesize_approx)+(a.filesize??a.filesize_approx);
-    v.filesize_approx=null;
-   }
-   options.Add(v);
-  }
-  return options.GroupBy(v=>new{v.height,v.width,fps=Math.Round(v.fps??0),v.ext})
-   .Select(g=>g.OrderByDescending(v=>v.filesize.HasValue).ThenByDescending(v=>(v.vcodec??"").StartsWith("avc")).ThenByDescending(v=>v.acodec!="none").First())
-   .OrderByDescending(v=>v.height).ThenByDescending(v=>v.fps).ThenByDescending(v=>v.ext=="mp4").ToList();
- }
  public static string TorrentArgs(string source,string dest){
   string input;
   if(source.StartsWith("magnet:?",StringComparison.OrdinalIgnoreCase)){
@@ -217,8 +191,8 @@ public partial class WillDM:Window {
   return "--no-conf=true --enable-color=false --seed-time=0 --bt-save-metadata=true --check-integrity=true --allow-overwrite=false --file-allocation=none --auto-save-interval=1 --summary-interval=1 --show-console-readout=true --dir="+Quote(dest)+" "+input;
  }
 
- static string Probe(string link){string args="--ignore-config --no-playlist --simulate --encoding utf-8 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --print "+Quote("%(formats.:.{format_id,height,width,fps,ext,vcodec,acodec,filesize,filesize_approx,has_drm})j")+" -- "+Quote(link);return args;}
- static Process Movie(string link,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print after_move:filepath --no-simulate --progress -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+selector+".%(ext)s")+" -- "+Quote(link),target);
+ static string Probe(string link){string args="--ignore-config --no-playlist --simulate --encoding utf-8 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --print "+Quote("%(formats.:.{format_id,height,width,fps,ext,vcodec,acodec,filesize,filesize_approx,has_drm,language,language_preference,format_note,abr})j")+" -- "+Quote(link);return args;}
+ static Process Movie(string link,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print after_move:filepath --no-simulate --progress -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+Regex.Replace(selector,@"[^A-Za-z0-9._+-]+","_")+".%(ext)s")+" -- "+Quote(link),target);
   proc.StartInfo.EnvironmentVariables["PATH"]=dir+";"+Environment.GetEnvironmentVariable("PATH");
 return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr CreateJobObject(IntPtr attrs,string name);

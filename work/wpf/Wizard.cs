@@ -36,7 +36,7 @@ public partial class WillDM{
  [STAThread]static void Main(string[] args){
  if(args.Length==1&&args[0]=="--update"){try{Install(false,x=>{});}catch(Exception ex){Console.Error.WriteLine(ex.Message);Environment.ExitCode=1;}return;}
  var app=App();var d=new Window{Title="WillDM Setup",Icon=Logo(),Width=610,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize,FontSize=14};
- var banner=Box(Pair(Row(new Image{Source=Logo(),Width=51,Height=51},M(T("WillDM",26,white,true),14)),T("WINDOWS   /   3.0.4",13,"#83F3D5",true)),dark,0,28);
+ var banner=Box(Pair(Row(new Image{Source=Logo(),Width=51,Height=51},M(T("WillDM",26,white,true),14)),T("WINDOWS   /   3.0.5",13,"#83F3D5",true)),dark,0,28);
  var title=T(File.Exists(exe)?"Update WillDM":"Welcome to WillDM",25,dark,true);
  var info=T("Installs WillDM and its browser connector. Setup downloads missing video and torrent tools from GitHub and verifies them. Your queue stays in place.",15,grey);info.TextWrapping=TextWrapping.Wrap;
  var path=T(root,13,grey);path.TextWrapping=TextWrapping.Wrap;var check=new CheckBox{Content="Create a desktop shortcut"};

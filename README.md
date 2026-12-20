@@ -17,7 +17,7 @@ Manage files, authorized media and torrents in one desktop library. No WillDM ac
 | Direct downloads | Up to eight parallel connections when the server supports range requests. |
 | Download queue | Pause, resume, schedule a start and set individual priorities or speed limits. |
 | Inline details | View transfer progress, part activity, speed and destination inside the main window. |
-| Video downloads | Choose available quality and format for authorized, unprotected video and supported HLS or DASH manifest links. |
+| Video downloads | Choose available audio language, quality and format for authorized, unprotected video and supported HLS or DASH manifest links. |
 | Torrents | Open BitTorrent v1 magnet links or .torrent files, choose individual files, and manage persistent transfers in the dashboard. |
 | Browser integration | Optional Chrome and Brave companion extension, with a choice to use WillDM or keep the download in the browser. |
 | Completion action | Manually arm a one-time PC shutdown after the watched queue completes successfully. A 60-second countdown allows cancellation. Off by default. |
@@ -48,7 +48,7 @@ Right-click the extension to turn automatic capture on or off. For short-lived, 
 ## Using WillDM
 
 - **Ctrl+N** adds file links. **Ctrl+V** pastes a direct link or magnet. **Ctrl+F** searches your library.
-- Choose **Video link** and paste the authorized media URL. Public, unprotected HLS (.m3u8) and DASH (.mpd) manifests can be entered directly when supported by the media engine. Select an available format and resolution.
+- Choose **Video link** and paste the authorized media URL. Public, unprotected HLS (.m3u8) and DASH (.mpd) manifests can be entered directly when supported by the media engine. Select the audio language, format and resolution. WillDM prefers a uniquely identified original audio track, then a uniquely identified default track. When the source reports multiple ambiguous tracks, choose one before starting.
 - Choose **Torrent** or open a magnet link / .torrent file. Magnet links need metadata from peers before file selection is possible. Select the individual files and choose a destination.
 - Double-click a download to see its inline details. Back to downloads returns to the dashboard while it continues. Right-click a row for individual options. A speed limit of -1 inherits the global limit. Zero means unlimited.
 - Enable one-time PC shutdown manually through Settings or the More menu. Paused or active tracked downloads postpone shutdown. Failed or removed jobs cancel it. You can cancel the countdown at any time.
@@ -60,6 +60,7 @@ Only download or share material when you have permission and the service allows 
 
 ## Build and test
 
-Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, and extension handoff. The browser extension lives in `outputs/Chrome`.
+Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
+

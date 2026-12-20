@@ -41,16 +41,33 @@ public partial class WillDM{
  void Details(){var j=Selected().FirstOrDefault();if(j!=null)ShowTransfer(j);}
  class UniformGridEx:System.Windows.Controls.Primitives.UniformGrid{public UniformGridEx(){Rows=1;}}
  async void Video(string link,string destination=null){
- string target=destination??folder;StackPanel p;var d=Dialog("Choose video quality",out p);var note=Note("Checking available video and audio streams…");p.Children.Add(note);var bar=new ProgressBar{IsIndeterminate=true,Height=5};p.Children.Add(bar);
+ string target=destination??folder;StackPanel p;var d=Dialog("Choose video quality",out p);d.Width=710;
+ var note=Note("Checking available video and audio streams…");p.Children.Add(note);var bar=new ProgressBar{IsIndeterminate=true,Height=5};p.Children.Add(bar);
+ var audioPicker=new ComboBox{MinHeight=40,Padding=new Thickness(8),IsEnabled=false};
+ p.Children.Add(M(T("Audio language",14,dark,true),0,15,0,7));p.Children.Add(audioPicker);
+ var languageNote=Note("Select the soundtrack before choosing a resolution.");p.Children.Add(languageNote);
  var list=new ListBox{Height=300,Visibility=Visibility.Collapsed,BorderThickness=new Thickness(0)};p.Children.Add(list);
  var go=B("Download",()=>{var item=list.SelectedItem as ListBoxItem;if(item!=null){RunMedia(link,target,(string)item.Tag);d.Close();}},true);go.IsEnabled=false;Actions(p,B("Cancel",d.Close),go);
+ list.SelectionChanged+=(s,e)=>go.IsEnabled=list.SelectedItem!=null&&audioPicker.SelectedItem!=null;
+ audioPicker.SelectionChanged+=(s,e)=>{
+  list.Items.Clear();go.IsEnabled=false;var track=audioPicker.SelectedItem as AudioChoice;if(track==null)return;
+  foreach(var v in track.Formats){
+   var bytes=v.filesize??v.filesize_approx;
+   string resolution=v.height.HasValue?(v.height+"p"+(v.width.HasValue?"    "+v.width+" × "+v.height:"")):"Source quality";
+   var label=Row(T(resolution,14,dark,true),M(T((v.ext??"").ToUpperInvariant()+(v.fps.HasValue?"    "+Math.Round(v.fps.Value)+" fps":""),13,grey),16),M(T(v.Selector.Contains("+")?"Merge audio":v.acodec=="none"?"Silent":"Audio included",12,accent),14));
+   list.Items.Add(new ListBoxItem{Tag=v.Selector,Content=M(Pair(label,T(bytes.HasValue?Format((long)bytes.Value):"—",13,grey)),10,11,12,11)});
+  }
+  list.Visibility=Visibility.Visible;list.SelectedIndex=Math.Max(0,track.Formats.FindIndex(v=>v.height<=1080&&v.ext=="mp4"));
+  if(list.SelectedItem!=null)list.ScrollIntoView(list.SelectedItem);
+ };
  if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;d.Show();d.Activate();
  try{using(var proc=Helper("yt-dlp.exe",Probe(link),tools)){proc.Start();d.Closed+=(s,e)=>{try{if(!proc.HasExited)proc.Kill();}catch{}};
  var output=proc.StandardOutput.ReadToEndAsync();var errors=proc.StandardError.ReadToEndAsync();await Task.Run(()=>proc.WaitForExit());if(!d.IsVisible)return;
- if(proc.ExitCode!=0)throw new Exception(await errors);var streams=Formats(await output);if(streams.Count==0)throw new Exception("No video formats found.");
- foreach(var v in streams){var bytes=v.filesize??v.filesize_approx;var label=Row(T(v.height+"p    "+v.width+" × "+v.height,14,dark,true),M(T(v.ext.ToUpperInvariant()+"    "+Math.Round(v.fps??0)+" fps",13,grey),16),M(T(v.Selector.Contains("+")?"Merge audio":v.acodec=="none"?"Silent":"Original",12,accent),14));
- list.Items.Add(new ListBoxItem{Tag=v.Selector,Content=M(Pair(label,T(bytes.HasValue?Format((long)bytes.Value):"—",13,grey)),10,11,12,11)});}
- note.Text="Choose a format. Sizes are estimates.";list.Visibility=Visibility.Visible;list.SelectedIndex=Math.Max(0,streams.FindIndex(v=>v.height<=1080&&v.ext=="mp4"));list.ScrollIntoView(list.SelectedItem);go.IsEnabled=true;}}
+ if(proc.ExitCode!=0)throw new Exception(await errors);var choices=AudioFormats(await output);if(choices.Count==0)throw new Exception("No unprotected video formats found.");
+ note.Text="Choose an audio language and video format. Sizes are estimates.";audioPicker.ItemsSource=choices;audioPicker.IsEnabled=true;audioPicker.SelectedIndex=DefaultAudioIndex(choices);
+ languageNote.Text=audioPicker.SelectedIndex>=0&&choices[audioPicker.SelectedIndex].Rank==3?"Original soundtrack selected by default.":"Choose another language if your preferred track is available.";
+ if(audioPicker.SelectedIndex<0)languageNote.Text="Several tracks are available. Select the language you want to continue.";
+ }}
  catch(Exception ex){note.Text=ex.Message;}finally{bar.Visibility=Visibility.Collapsed;}}
  void Torrent(string initial){ShowTorrentPicker(initial);}
  void RunMedia(string link,string target,string selector){
