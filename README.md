@@ -1,53 +1,65 @@
 # WillDM
 
-A free download manager for Windows 11 and Windows 10 x64. Manage direct files, authorized media and torrents from one desktop app. No WillDM account, paid tier or subscription.
+**A free download manager for Windows 10 and 11 (x64).**
 
-## Get started
+Manage files, authorized media and torrents in one desktop library. No WillDM account, paid tier or subscription.
 
-1. Open **Releases** and download **WillDM-Setup.exe**. Setup is unsigned. Check the file against the SHA-256 list before running it.
-2. Close any previous instance and run setup. It installs for your Windows account and downloads missing tools from their upstream GitHub releases. Allow approximately 400 MB of disk space plus space for your downloads.
-3. Launch **WillDM** from Start. Choose **Add download** to paste one or several links. Use **Video link** to choose an available quality for media you are permitted to save, or **Torrent** for a local .torrent file or v1 magnet.
+[**Download WillDM**](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [**Installation video**](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.4/WillDM-Installation-and-Features.mp4) · [Privacy notice](PRIVACY.md)
 
-## Chrome and Brave extension
+![WillDM dashboard with example downloads](docs/images/dashboard.png)
 
-The free companion extension requires the desktop app. The installer puts the extension in the WillDM folder. You can also download **WillDM-Extension.zip** from Releases and extract it to a permanent folder.
+*Example downloads shown for illustration.*
 
-1. Open **Settings → Open extension folder** in WillDM.
-2. Go to chrome://extensions or brave://extensions. Enable Developer mode and choose **Load unpacked**. Select the folder containing manifest.json.
-3. Pin WillDM Integration. Refresh any open video tabs. Right-click the extension to turn off automatic download detection.
+## Features
 
-This is an unpacked release. For short-lived, signed-in or form-based downloads choose **Keep in browser**. Some files finish in the browser before detection.
+| Feature | What it does |
+| --- | --- |
+| Direct downloads | Up to eight parallel connections when the server supports range requests. |
+| Download queue | Pause, resume, schedule a start and set individual priorities or speed limits. |
+| Inline details | View transfer progress, part activity, speed and destination inside the main window. |
+| Video downloads | Choose available quality and format for authorized, unprotected video and supported HLS or DASH manifest links. |
+| Torrents | Open BitTorrent v1 magnet links or .torrent files, choose individual files, and manage persistent transfers in the dashboard. |
+| Browser integration | Optional Chrome and Brave companion extension, with a choice to use WillDM or keep the download in the browser. |
+| Completion action | Manually arm a one-time PC shutdown after the watched queue completes successfully. A 60-second countdown allows cancellation. Off by default. |
 
-## Controls
+Actual speeds, available video formats and resume support depend on the source. Protected streams and restricted or authenticated sources may be unsupported.
 
-- **Ctrl+N** adds file links. **Ctrl+V** pastes a link or magnet. **Ctrl+F** searches the library.
-- **Priority** chooses which queued file starts when a slot opens. Scheduled starts require WillDM to remain open.
-- **Settings** controls the save folder, concurrent files, speed limits and progress windows.
-- Direct downloads use up to eight parts on compatible servers. Server support determines whether a paused file can resume. Video and torrent transfers run separately.
-- Torrents may upload pieces while downloading. Seeding stops at completion. Reopen the same torrent in the same folder to resume.
+## Install WillDM
+
+1. Open [Releases](https://github.com/unfocusedblender-dev/WillDM/releases/latest) and download **WillDM-Setup.exe**.
+2. Compare its SHA-256 with the checksum file if desired. The installer is unsigned.
+3. Close any previous WillDM instance, then run the installer. It installs for your Windows account and retrieves missing helper programs from their upstream GitHub releases. Allow approximately 400 MB of disk space plus space for your downloads.
+4. Once installation is complete, select **Open WillDM** or find it in the Windows Start menu.
+
+## Connect Chrome or Brave manually
+
+The companion extension requires the desktop app. Installation is currently available as an unpacked extension. Setup puts it in the local WillDM directory. You can also download **WillDM-Extension.zip** from Releases and extract it to a permanent folder.
+
+1. In WillDM, select **Settings → Open extension folder**.
+2. Open 'chrome://extensions' in Chrome or 'brave://extensions' in Brave.
+3. Enable **Developer mode** and click **Load unpacked**.
+4. Choose the folder containing manifest.json. The default location is `%LOCALAPPDATA%\WillDM\Chrome`.
+5. Pin **WillDM Integration** to your toolbar. Refresh open video tabs.
+6. In the browser's download settings, turn off **Ask where to save each file before downloading** if you want WillDM's destination confirmation to appear first.
+7. Click a supported download, then choose **Use WillDM** or **Keep in browser**.
+
+Right-click the extension to turn automatic capture on or off. For short-lived, signed-in or form-based downloads choose Keep in browser. Very small files may finish in the browser before detection. Reload the unpacked extension after updating it.
+
+## Using WillDM
+
+- **Ctrl+N** adds file links. **Ctrl+V** pastes a direct link or magnet. **Ctrl+F** searches your library.
+- Choose **Video link** and paste the authorized media URL. Public, unprotected HLS (.m3u8) and DASH (.mpd) manifests can be entered directly when supported by the media engine. Select an available format and resolution.
+- Choose **Torrent** or open a magnet link / .torrent file. Magnet links need metadata from peers before file selection is possible. Select the individual files and choose a destination.
+- Double-click a download to see its inline details. Back to downloads returns to the dashboard while it continues. Right-click a row for individual options. A speed limit of -1 inherits the global limit. Zero means unlimited.
+- Enable one-time PC shutdown manually through Settings or the More menu. Paused or active tracked downloads postpone shutdown. Failed or removed jobs cancel it. You can cancel the countdown at any time.
+- Torrents may upload pieces while downloading. Other peers can see your IP address. Seeding stops at completion. Removing a torrent row keeps its payload files.
 
 ## Responsible use and privacy
 
-Only download or share material when you have permission and the service allows it. Respect copyright and access controls. See [Privacy](PRIVACY.md) before enabling integration. The software is provided free of charge without warranty. Third-party tools retain their own licenses.
+Only download or share material when you have permission and the service allows it. Respect copyright and access controls. WillDM does not support DRM circumvention. See [Privacy](PRIVACY.md) before enabling integration. The software is provided free of charge without warranty. Third-party tools retain their own licenses.
 
-## Building
+## Build and test
 
-Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run **./work/wpf-build.ps1**. Run **./test.ps1** with Node.js installed to build and check the queue, transfer engine and extension handoff. The browser extension lives in **outputs/Chrome**.
+Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
-Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in work/wpf/Fetch.cs. These third-party executables are not bundled in the public installer.
-
-### Torrent links
-
-WillDM Setup registers magnet links and .torrent files with Windows. Opening either brings up the Add torrent dialog, even if WillDM is already running. Existing Windows default-app choices may need to be changed through Settings. The browser companion also opens completed .torrent downloads when automatic capture is enabled. Reload an unpacked extension after updating.
-
-### Torrent file selection and queue
-
-Load a torrent file or magnet link to list the contents. Choose individual files or use Select all and Select none. Magnet links need metadata from peers before files can be selected.
-
-Starting a torrent adds it to the persistent download queue. Background closes only its details window. Use Pause, Resume and Priority from the dashboard. WillDM saves the metadata, file selection and download destination. Resume verifies existing torrent pieces. When WillDM closes, torrent transfers are paused; they can be resumed after reopening. Removing a torrent row keeps its payload files.
-
-### Download details and completion action
-
-Download details now opens within the main WillDM window. Use Back to downloads or Escape to return to the list while the transfer continues. Right-click a row for individual settings, scheduling, priority, the file location and link actions. Set a per-download speed limit in Download settings. A value of -1 inherits the global limit, and 0 means unlimited.
-
-Automatically shutting down the PC is optional, off by default and one-time only. Enable it for a running or queued download using the More menu or Settings. After the watched queue completes successfully, WillDM displays a 60-second countdown with Cancel shutdown. Failed or removed jobs cancel the action; paused or active jobs postpone it. The setting resets when WillDM exits.
+Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
