@@ -39,3 +39,9 @@ Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://githu
 ### Torrent links
 
 WillDM Setup registers magnet links and .torrent files with Windows. Opening either brings up the Add torrent dialog, even if WillDM is already running. Existing Windows default-app choices may need to be changed through Settings. The browser companion also opens completed .torrent downloads when automatic capture is enabled. Reload an unpacked extension after updating.
+
+### Torrent file selection and queue
+
+Load a torrent file or magnet link to list the contents. Choose individual files or use Select all and Select none. Magnet links need metadata from peers before files can be selected.
+
+Starting a torrent adds it to the persistent download queue. Background closes only its details window. Use Pause, Resume and Priority from the dashboard. WillDM saves the metadata, file selection and download destination. Resume verifies existing torrent pieces. When WillDM closes, torrent transfers are paused; they can be resumed after reopening. Removing a torrent row keeps its payload files.

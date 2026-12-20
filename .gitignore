@@ -6,3 +6,6 @@
 *.tmp
 *.incoming
 *.waiting
+work/multi-fixture.torrent
+work/torrent-run-*/
+work/magnet-test-*/

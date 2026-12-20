@@ -36,7 +36,7 @@ public partial class WillDM{
  string before=folder;try{folder=target;foreach(var link in links)Enqueue(link,due);}finally{folder=before;}
  filter=0;search.Clear();Save();RefreshRows();d.Close();},true);go.IsDefault=video;Actions(p,B("Cancel",d.Close),go);d.Loaded+=(s,e)=>{x.Focus();x.SelectAll();};d.ShowDialog();}
  void Open(string dir){Directory.CreateDirectory(dir);Process.Start("explorer.exe",Quote(dir));}
- void Reveal(Transfer j){if(j!=null&&File.Exists(j.PathName))Process.Start("explorer.exe","/select,"+Quote(j.PathName));else Open(j==null?folder:Path.GetDirectoryName(j.PathName));}
+ void Reveal(Transfer j){if(j!=null&&j.IsTorrent){Open(j.TorrentFolder);return;}if(j!=null&&File.Exists(j.PathName))Process.Start("explorer.exe","/select,"+Quote(j.PathName));else Open(j==null?folder:Path.GetDirectoryName(j.PathName));}
  void Details(){var j=Selected().FirstOrDefault();if(j!=null)ShowTransfer(j);}
  void ShowTransfer(Transfer j){
  if(panels.ContainsKey(j)){panels[j].Activate();return;}
@@ -45,13 +45,13 @@ public partial class WillDM{
  var summary=T("",15,dark,true);p.Children.Add(M(summary,0,10,0,12));
  var bars=new UniformGridEx();p.Children.Add(bars);var desc=Note("");p.Children.Add(desc);
  var toggle=B("Pause",()=>{if(j.Busy||j.State=="Queued")Pause(new[]{j});else Resume(new[]{j});Save();RefreshRows();},true);
- var open=B("Folder",()=>{if(j.State=="Failed"){var u=new Uri(j.Url);if(u.Scheme=="http"||u.Scheme=="https")Process.Start(u.AbsoluteUri);}else Reveal(j);});
+ var open=B("Folder",()=>{if(j.State=="Failed"&&!j.IsTorrent){var u=new Uri(j.Url);if(u.Scheme=="http"||u.Scheme=="https")Process.Start(u.AbsoluteUri);}else Reveal(j);});
  var hide=B("Background",d.Close);Actions(p,hide,open,toggle);
  var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};
  Action paint=()=>{if(!jobs.Contains(j)){d.Close();return;}int n=Math.Max(1,j.Parts);var done=j.State=="Finished";summary.Text=j.State+"    "+Format(j.Done)+" / "+Format(j.Size)+"     "+Format(j.Rate)+"/s";
  if(bars.Children.Count!=n){bars.Children.Clear();for(int i=0;i<n;i++)bars.Children.Add(new ProgressBar{Margin=new Thickness(2),Height=10,Foreground=C(accent)});}
- for(int i=0;i<n;i++){long size=i==n-1?j.Size-j.Size/n*i:j.Size/n;((ProgressBar)bars.Children[i]).Value=done?100:size>0?100.0*j.Received[i]/size:0;}
- desc.Text=j.Error!=""?j.Error:n+" parts    ·    "+j.Active+" active connections"+(j.Rate>0&&j.Size>j.Done?"    ·    "+Math.Ceiling((j.Size-j.Done)/(double)j.Rate)+" s left":"");toggle.Content=j.Busy||j.State=="Queued"?"Pause":"Resume";toggle.Visibility=done?Visibility.Collapsed:Visibility.Visible;open.Content=j.State=="Failed"?"Open source":"Show folder";hide.Content=done?"Close":"Background";};
+ for(int i=0;i<n;i++){long size=i==n-1?j.Size-j.Size/n*i:j.Size/n;((ProgressBar)bars.Children[i]).Value=done?100:j.IsTorrent&&j.Size>0?Math.Min(100,100.0*j.Done/j.Size):size>0?100.0*j.Received[i]/size:0;}
+ desc.Text=j.Error!=""&&(!j.IsTorrent||j.State=="Failed")?j.Error:j.IsTorrent?j.Active+" peers   ·   "+j.TorrentStatus:n+" parts    ·    "+j.Active+" active connections"+(j.Rate>0&&j.Size>j.Done?"    ·    "+Math.Ceiling((j.Size-j.Done)/(double)j.Rate)+" s left":"");toggle.Content=j.State=="Pausing"?"Pausing…":j.Busy||j.State=="Queued"?"Pause":"Resume";toggle.IsEnabled=j.State!="Pausing";toggle.Visibility=done?Visibility.Collapsed:Visibility.Visible;open.Content=j.State=="Failed"&&!j.IsTorrent?"Open source":"Show folder";hide.Content=done?"Close":"Background";};
  timer.Tick+=(s,e)=>paint();d.Closed+=(s,e)=>{timer.Stop();panels.Remove(j);};paint();d.Show();timer.Start();}
  class UniformGridEx:System.Windows.Controls.Primitives.UniformGrid{public UniformGridEx(){Rows=1;}}
  async void Video(string link,string destination=null){
@@ -66,8 +66,7 @@ public partial class WillDM{
  list.Items.Add(new ListBoxItem{Tag=v.Selector,Content=M(Pair(label,T(bytes.HasValue?Format((long)bytes.Value):"—",13,grey)),10,11,12,11)});}
  note.Text="Choose a format. Sizes are estimates.";list.Visibility=Visibility.Visible;list.SelectedIndex=Math.Max(0,streams.FindIndex(v=>v.height<=1080&&v.ext=="mp4"));list.ScrollIntoView(list.SelectedItem);go.IsEnabled=true;}}
  catch(Exception ex){note.Text=ex.Message;}finally{bar.Visibility=Visibility.Collapsed;}}
- void Torrent(string initial){
- StackPanel p;var d=Dialog("Add torrent",out p);var src=Input(p,"Magnet link or local .torrent file",initial);p.Children.Add(B("Choose torrent file",()=>{var picker=new Microsoft.Win32.OpenFileDialog{Filter="Torrent files|*.torrent"};if(picker.ShowDialog(d)==true)src.Text=picker.FileName;}));var path=Folder(p,Path.Combine(folder,"Torrents"));p.Children.Add(Note("Peers can see your IP address and receive pieces during transfer. Seeding stops at completion. Only share files you are authorized to distribute."));Actions(p,B("Cancel",d.Close),B("Start torrent",()=>{string dest=ValidateFolder(path.Text);TorrentArgs(src.Text.Trim(),dest);RunMedia(src.Text.Trim(),dest,null);d.Close();},true));d.ShowDialog();}
+ void Torrent(string initial){ShowTorrentPicker(initial);}
  void RunMedia(string link,string target,string selector){
  Directory.CreateDirectory(target);bool torrent=selector==null;StackPanel p;var d=Dialog(torrent?"Torrent transfer":"Video download",out p);
  var title=T("Connecting…",16,accent,true);p.Children.Add(title);

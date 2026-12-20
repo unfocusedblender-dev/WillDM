@@ -119,12 +119,12 @@ public partial class WillDM:Window {
    if(File.Exists(db))File.Replace(db+".new",db,null);else File.Move(db+".new",db);
   }catch(Exception e){status.Text="Queue save failed - "+e.Message;}
  }
- void Pause(IEnumerable<Transfer> items){foreach(var j in items)if(j.Busy)j.Stop=true;else if(j.State=="Queued")j.State="Paused";}
+ void Pause(IEnumerable<Transfer> items){foreach(var j in items)if(j.Busy){j.Stop=true;if(j.IsTorrent)j.State="Pausing";}else if(j.State=="Queued")j.State="Paused";}
  void Resume(IEnumerable<Transfer> items){foreach(var j in items)if(!j.Busy&&j.State!="Finished"){j.Due=DateTime.MinValue;j.State="Queued";j.Error="";}}
  void Remove(){
   var items=Selected();if(items.Any(j=>j.Busy)){MessageBox.Show("Pause active downloads first.");return;}
-  if(items.Length>0&&MessageBox.Show("Remove selected entries and their partial files? Finished files will be kept.","WillDM",MessageBoxButton.OKCancel)==MessageBoxResult.OK)
-  foreach(var j in items){if(j.Pending!=null&&File.Exists(j.Pending))File.Move(j.Pending,Path.ChangeExtension(j.Pending,"cancel"));j.Clear();jobs.Remove(j);}
+  if(items.Length>0&&MessageBox.Show("Remove selected entries and their partial files? Finished files and torrent data will be kept.","WillDM",MessageBoxButton.OKCancel)==MessageBoxResult.OK)
+  foreach(var j in items){if(j.Pending!=null&&File.Exists(j.Pending))File.Move(j.Pending,Path.ChangeExtension(j.Pending,"cancel"));if(!j.IsTorrent)j.Clear();jobs.Remove(j);}
  }
  void Enqueue(string link,DateTime due,string browserName="",long expected=-1){
      string name=browserName!=""?browserName:Uri.UnescapeDataString(Path.GetFileName(new Uri(link).AbsolutePath));
@@ -163,9 +163,9 @@ public partial class WillDM:Window {
  }
  void TickQueue(){
   if(closing)return;ReportBrowser();Inbox();ProcessTorrentRequests();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
-  foreach(var j in jobs){j.Limit=(int)cap;j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
+  foreach(var j in jobs){j.Limit=(int)cap;if(!j.IsTorrent)j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
   foreach(var j in Ready(jobs).Take(Math.Max(0,(int)slots-jobs.Count(t=>t.Busy))).ToArray()){
-   j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&panels.Count<3){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
+   j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&panels.Count<3){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{if(j.IsTorrent)j.RunTorrent(Path.Combine(tools,"aria2c.exe"));else j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(!j.IsTorrent&&j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
   }
   RefreshRows();if(jobs.Any(j=>j.Busy))Save();
  }
