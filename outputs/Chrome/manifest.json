@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WillDM Integration",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAssbdtllZM3i2pF6BvgCLvfxXDacuf0OSQjTttOw47ICxjWHyIjt/LiFlw+3SujFccqq9pHvjXsUlpg1FJJMiM9QfFe/3fUSbbkh4zYU7XDEW9vgkbcFqKspc4OM85ns4XKVJmFGFXy5VDF3tmncdW+EPVbSB4YEjrExHVUgDP9qsN6HFxyO/TgbQfg6q/EY2Eo5c596GpLHdZGWxgUvamFqdrl+P41Dsdx+MADY4D+S7Y4HVZdhFd1yTD83gT8pA2gvV108jGfXtYEyn196E5oDC0BhfnY+o0sbjredkm+MMczYDQKfqqik21P0umlEbTJYJf4EpQOttjZxBhgYQZwIDAQAB",
   "description": "Send downloads, media links and supported video pages to WillDM.",
   "permissions": [
@@ -26,6 +26,16 @@
       "js": [
         "youtube.js"
       ]
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "direct-links.js"
+      ],
+      "run_at": "document_idle"
     }
   ]
 }

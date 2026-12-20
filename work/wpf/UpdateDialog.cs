@@ -76,7 +76,7 @@ public partial class WillDM {
     }
     Save();
     Process.Start(new ProcessStartInfo(package,"--from-app "+Process.GetCurrentProcess().Id){UseShellExecute=true});
-    installing=true;dialog.Close();Close();
+    installing=true;dialog.Close();ExitForUpdate();
    }catch(Exception ex){
     state.Text="Update could not be installed";note.Text=ex.Message;
     install.Content=package==null?"Try again":"Install & restart";
@@ -86,3 +86,4 @@ public partial class WillDM {
   dialog.ShowDialog();
  }
 }
+

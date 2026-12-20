@@ -1,6 +1,6 @@
 $ErrorActionPreference="Stop"
 . .\work\wpf-build.ps1
-$engine=@("work\wpf\Engine.cs","work\wpf\Guard.cs","work\wpf\Dialogs.cs","work\wpf\Palette.cs","work\wpf\Shell.cs","work\wpf\TorrentLaunch.cs","work\wpf\TorrentQueue.cs","work\wpf\TorrentPicker.cs","work\wpf\DetailView.cs","work\wpf\AutoShutdown.cs","work\wpf\AudioTracks.cs","work\wpf\ReleaseUpdate.cs","work\wpf\UpdateDialog.cs","work\wpf\SupportReminder.cs","work\wpf\SupportView.cs")
+$engine=@("work\wpf\Engine.cs","work\wpf\Guard.cs","work\wpf\Dialogs.cs","work\wpf\Palette.cs","work\wpf\Shell.cs","work\wpf\TorrentLaunch.cs","work\wpf\TorrentQueue.cs","work\wpf\TorrentPicker.cs","work\wpf\DetailView.cs","work\wpf\AutoShutdown.cs","work\wpf\AudioTracks.cs","work\wpf\ReleaseUpdate.cs","work\wpf\UpdateDialog.cs","work\wpf\SupportReminder.cs","work\wpf\SupportView.cs","work\wpf\DownloadFolders.cs","work\wpf\Tray.cs")
 foreach($test in @("test","guard-test","torrent-queue-test","shutdown-test")){
  $entry=if($test -eq "test"){"Test"}elseif($test -eq "guard-test"){"CheckGuard"}elseif($test -eq "torrent-queue-test"){"TorrentQueueTest"}else{"ShutdownTest"}
  & "$fx\csc.exe" /nologo @refs /r:System.Xaml.dll /r:System.Web.Extensions.dll "/main:$entry" "/out:work\$test.exe" @engine "work\$test.cs"
@@ -37,3 +37,8 @@ if($LASTEXITCODE){throw "Updater test failed"}
 if($LASTEXITCODE){throw "Support reminder test compile failed"}
 .\work\support-test.exe
 if($LASTEXITCODE){throw "Support reminder test failed"}
+
+& "$fx\csc.exe" /nologo /out:work\folder-test.exe work\wpf\DownloadFolders.cs work\folder-test.cs
+if($LASTEXITCODE){throw "Folder test compile failed"}
+.\work\folder-test.exe
+if($LASTEXITCODE){throw "Folder test failed"}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Serialization;
 public partial class Transfer {
  public string BrowserName;
+ public string OrganizationRoot;
  public long Expected=-1;
  [XmlIgnore] public string Pending;
  string suggested;
@@ -50,7 +51,7 @@ public partial class Transfer {
   if(Expected>0&&Done!=Expected){Clear();throw new NotFile("File size differs from the browser download.");}
   string path=PathName;
   if(!String.IsNullOrEmpty(suggested)&&String.IsNullOrEmpty(BrowserName)&&!String.Equals(Path.GetFileName(path),suggested,StringComparison.OrdinalIgnoreCase)){
-   var dir=Path.GetDirectoryName(path);path=Path.Combine(dir,suggested);
+   var dir=String.IsNullOrEmpty(OrganizationRoot)?Path.GetDirectoryName(path):DownloadFolders.Destination(OrganizationRoot,suggested,true);Directory.CreateDirectory(dir);path=Path.Combine(dir,suggested);
    int n=1;
    while(File.Exists(path)||Directory.Exists(path))path=Path.Combine(dir,Path.GetFileNameWithoutExtension(suggested)+" ("+(n++)+")"+Path.GetExtension(suggested));
   }
@@ -58,3 +59,4 @@ public partial class Transfer {
   File.Move(tmp,path);try{Clear();}catch{}PathName=path;State="Finished";
  }
 }
+

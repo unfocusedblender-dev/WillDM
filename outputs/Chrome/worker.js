@@ -1,6 +1,9 @@
+const bypass=new Map()
+function allowBrowser(url){for(const [key,expiry] of bypass)if(expiry<=Date.now())bypass.delete(key);bypass.set(url,Date.now()+30000)}
 const web=u=>/^https?:\/\//i.test(u||'')
 chrome.runtime.onInstalled.addListener(()=>{
  chrome.contextMenus.create({id:'file',title:'Download with WillDM',contexts:['link','video','audio','image']})
+ chrome.contextMenus.create({id:'browser-settings',title:'Browser download settings',contexts:['action']})
  chrome.contextMenus.create({id:'video',title:'Download video from this page',contexts:['page','video','link']})
  chrome.storage.local.get({auto:true}).then(({auto})=>chrome.contextMenus.create({id:'auto',type:'checkbox',checked:auto,title:'Catch browser downloads',contexts:['action']}))
 })
@@ -19,12 +22,16 @@ async function send(url,video=false){
 }
 chrome.contextMenus.onClicked.addListener((i,t)=>{
  if(i.menuItemId==='auto')chrome.storage.local.set({auto:i.checked})
+ else if(i.menuItemId==='browser-settings')chrome.tabs.create({url:'chrome://settings/downloads'})
  else if(i.menuItemId==='video')send(i.linkUrl||t.url,true)
  else send(i.srcUrl||i.linkUrl)
 })
 chrome.action.onClicked.addListener(t=>send(t.url,true))
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m.video&&s.tab){send(m.url||s.url||s.tab.url,true).then(reply);return true}
+ if(m.directDownload&&s.tab&&!s.tab.incognito&&web(m.url)){
+  chrome.storage.local.get({auto:true}).then(({auto})=>auto?handoff({url:m.url,name:m.name||'',bytes:-1,automatic:true,video:false}):false).then(ok=>{if(!ok)allowBrowser(m.url);reply(ok)},()=>{allowBrowser(m.url);reply(false)});return true
+ }
 })
 function handoff(data){
  return new Promise((resolve,reject)=>{
@@ -39,6 +46,7 @@ function handoff(data){
  })
 }
 chrome.downloads.onCreated.addListener(async d=>{
+ const bypassUntil=bypass.get(d.url);if(bypassUntil){bypass.delete(d.url);if(bypassUntil>Date.now())return}
  if(d.incognito||d.byExtensionId||d.state!=='in_progress'||d.paused||!web(d.finalUrl||d.url)||d.danger&&d.danger!=='safe'||!(await chrome.storage.local.get({auto:true})).auto)return
  if(/\.torrent(?:$|[?#])/i.test(d.filename||d.finalUrl||d.url)||/application\/x-bittorrent/i.test(d.mime||""))return
  if(/^(text\/html|application\/xhtml\+xml|text\/uri-list)/i.test(d.mime||''))return
@@ -66,3 +74,5 @@ chrome.downloads.onChanged.addListener(async change=>{
   await chrome.runtime.sendNativeMessage('com.willdm.bridge',{torrentFile:item.filename})
  }catch{}
 })
+
+

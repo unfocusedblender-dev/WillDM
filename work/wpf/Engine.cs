@@ -126,15 +126,15 @@ public partial class WillDM:Window {
   if(items.Length>0&&MessageBox.Show("Remove selected entries and their partial files? Finished files and torrent data will be kept.","WillDM",MessageBoxButton.OKCancel)==MessageBoxResult.OK)
   foreach(var j in items){if(j.Pending!=null&&File.Exists(j.Pending))File.Move(j.Pending,Path.ChangeExtension(j.Pending,"cancel"));if(!j.IsTorrent)j.Clear();jobs.Remove(j);}
  }
- void Enqueue(string link,DateTime due,string browserName="",long expected=-1){
+ void Enqueue(string link,DateTime due,string browserName="",long expected=-1,bool explicitFolder=false){
      string name=browserName!=""?browserName:Uri.UnescapeDataString(Path.GetFileName(new Uri(link).AbsolutePath));
      foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');
      name=name.Trim(' ','.');if(name=="")name="download.bin";
      if(Regex.IsMatch(name,@"^(con|prn|aux|nul|com\d|lpt\d)(\.|$)",RegexOptions.IgnoreCase))name="_"+name;
      if(name.Length>135)name=name.Substring(0,115)+name.Substring(name.Length-20);
-     string path=Path.Combine(folder,name);int n=1;
-     while(File.Exists(path)||Directory.Exists(path)||jobs.Any(j=>String.Equals(j.PathName,path,StringComparison.OrdinalIgnoreCase)))path=Path.Combine(folder,Path.GetFileNameWithoutExtension(name)+" ("+(n++)+")"+Path.GetExtension(name));
-     jobs.Add(new Transfer{Url=link,PathName=path,Due=due,BrowserName=browserName,Expected=expected});
+     string target=DownloadFolders.Destination(folder,name,organize&&!explicitFolder);string path=Path.Combine(target,name);int n=1;
+     while(File.Exists(path)||Directory.Exists(path)||jobs.Any(j=>String.Equals(j.PathName,path,StringComparison.OrdinalIgnoreCase)))path=Path.Combine(target,Path.GetFileNameWithoutExtension(name)+" ("+(n++)+")"+Path.GetExtension(name));
+     jobs.Add(new Transfer{Url=link,PathName=path,Due=due,BrowserName=browserName,Expected=expected,OrganizationRoot=organize&&!explicitFolder?folder:null});
  }
  void ReportBrowser(){
   foreach(var j in jobs.Where(x=>x.Pending!=null))try{
@@ -151,12 +151,12 @@ public partial class WillDM:Window {
     else{
      long expected=-1;if(data.Length>3)long.TryParse(data[3],out expected);
      string previousFolder=folder;
-     try{if(data.Length>4&&!String.IsNullOrWhiteSpace(data[4]))folder=ValidateFolder(data[4]);Enqueue(link,DateTime.MinValue,data.Length>2?Transfer.SafeName(data[2]):"",expected);}
+     try{bool custom=data.Length>4&&!String.IsNullOrWhiteSpace(data[4]);if(custom)folder=ValidateFolder(data[4]);Enqueue(link,DateTime.MinValue,data.Length>2?Transfer.SafeName(data[2]):"",expected,custom);}
      finally{folder=previousFolder;}
      Save();filter=0;search.Clear();RefreshRows();
     }
     if(data[0]=="auto"){string wait=Path.ChangeExtension(p,"waiting");File.Move(p,wait);jobs.Last().Pending=wait;}else File.Move(p,Path.ChangeExtension(p,"ok"));
-    if(data[0]!="video"){if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Activate();}
+    if(data[0]!="video")RestoreWindow();
    }catch(Exception ex){File.Delete(p);status.Text=ex.Message;}
   }
  }
@@ -164,7 +164,7 @@ public partial class WillDM:Window {
   if(n<0)return "—";double v=n;int k=0;while(v>=1024&&k<4){v/=1024;k++;}return v.ToString("0.#")+" "+new[]{"B","KB","MB","GB","TB"}[k];
  }
  void TickQueue(){
-  if(closing)return;ReportBrowser();Inbox();ProcessTorrentRequests();CheckShutdown();CheckSupportReminder();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
+  if(closing)return;CheckShowRequest();ReportBrowser();Inbox();ProcessTorrentRequests();CheckShutdown();CheckSupportReminder();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
   foreach(var j in jobs){j.Limit=j.SpeedLimit>=0?j.SpeedLimit:(int)cap;if(!j.IsTorrent)j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
   foreach(var j in Ready(jobs).Take(Math.Max(0,(int)slots-jobs.Count(t=>t.Busy))).ToArray()){
    j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&currentDetail==null){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{if(j.IsTorrent)j.RunTorrent(Path.Combine(tools,"aria2c.exe"));else j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(!j.IsTorrent&&j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
@@ -200,6 +200,7 @@ return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool TerminateJobObject(IntPtr job,uint code);
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
 }
+
 
 
 

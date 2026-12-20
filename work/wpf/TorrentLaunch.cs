@@ -24,9 +24,10 @@ public partial class WillDM {
    catch(IOException){continue;}
    if(!ValidTorrentSource(source))continue;
    torrentDialogOpen=true;
-   try{if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Show();Activate();Torrent(source);}
+   try{RestoreWindow();Torrent(source);}
    finally{torrentDialogOpen=false;}
    break;
   }
  }
 }
+

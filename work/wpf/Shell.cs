@@ -19,7 +19,7 @@ using P=System.Windows.Shapes.Path;
 public partial class WillDM{
  string[] labels={"All downloads","Downloading","Queued","Paused","Finished","Failed","Video","Music","Documents","Archives","Programs"};
  string[] icons={"M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z","M12 3 V15 M6 10 L12 16 18 10 M3 16 V20 H21 V16","M12 3 A9 9 0 1 1 11.99 3 M12 7 V12 L16 14","M12 3 A9 9 0 1 1 11.99 3 M9 9 V15 M15 9 V15","M12 3 A9 9 0 1 1 11.99 3 M8 12 L11 15 16 9","M12 3 L22 20 H2 Z M12 9 V13 M12 16 V16.3","M3 5 H16 V19 H3 Z M16 10 L22 7 V17 L16 14","M9 17 A3 3 0 1 1 8.99 17 M9 17 V6 L20 3 V15 A3 3 0 1 1 19.99 15 M9 10 L20 7","M5 2 H14 L20 8 V22 H5 Z M14 2 V8 H20 M9 13 H16 M9 17 H14","M2 4 H22 V9 H2 Z M4 9 V20 H20 V9 M10 13 H14","M3 4 H21 V20 H3 Z M3 9 H21 M7 6.5 H8"};
- int filter,slots=2,cap;bool closing,dirty=true,previews=true;
+ int filter,slots=2,cap;bool closing,dirty=true,previews=true,organize=true;
  string prefs=Path.Combine(root,"preferences.txt");
  TextBox search=new TextBox{Width=197};TextBlock status=T("",13,grey),heading=T("",28,dark,true),empty=T("",16,grey),sub=T("",13,grey);
  ListBox list=new ListBox{BorderThickness=new Thickness(0),Background=Brushes.White,SelectionMode=SelectionMode.Extended};
@@ -29,7 +29,8 @@ public partial class WillDM{
  [STAThread]public static void Main(string[] args){
  if(args.Length>0&&args[0]!="--receive"){try{QueueTorrentOpen(args.Length==2&&args[0]=="--open-torrent"?args[1]:args[0]);}catch(Exception ex){MessageBox.Show(ex.Message,"WillDM");return;}}
  using(var mutex=new Mutex(false,"Local\\WillDM_Desktop_v1")){
- if(!mutex.WaitOne(0)){if(args.Length==0)MessageBox.Show("WillDM is already open.");return;}
+ if(!mutex.WaitOne(0)){if(args.Length==0)try{using(var signal=EventWaitHandle.OpenExisting(ShowEventName))signal.Set();}catch(WaitHandleCannotBeOpenedException){}return;}
+ showRequest=new EventWaitHandle(false,EventResetMode.AutoReset,ShowEventName);
  ServicePointManager.DefaultConnectionLimit=32;ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
  var app=App();
  app.Run(new WillDM());}}
@@ -38,10 +39,10 @@ public partial class WillDM{
  Width=Math.Min(1290,SystemParameters.WorkArea.Width);Height=Math.Min(814,SystemParameters.WorkArea.Height);MinWidth=870;MinHeight=545;WindowStartupLocation=WindowStartupLocation.CenterScreen;
  Directory.CreateDirectory(root);if(File.Exists(db))using(var f=File.OpenRead(db))jobs=(List<Transfer>)xml.Deserialize(f);
  foreach(var j in jobs)if(j.State=="Downloading"||j.State=="Pausing")j.State=j.IsTorrent?"Paused":File.Exists(j.PathName)?"Finished":"Paused";
- if(File.Exists(prefs))try{var p=File.ReadAllLines(prefs);slots=int.Parse(p[1]);cap=int.Parse(p[2]);previews=bool.Parse(p[3]);folder=p[0];}catch{}
- Shell();RefreshRows();
+ if(File.Exists(prefs))try{var p=File.ReadAllLines(prefs);slots=int.Parse(p[1]);cap=int.Parse(p[2]);previews=bool.Parse(p[3]);folder=p[0];organize=DownloadFolders.Enabled(p);}catch{}
+ Shell();RefreshRows();InitializeTray();
  var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};timer.Tick+=(s,e)=>TickQueue();timer.Start();
- Closing+=(s,e)=>{if(!closing&&(jobs.Any(j=>j.Busy)||activeMedia>0)){var choice=MessageBox.Show("Downloads are running. Keep WillDM running in the background? Choose No to exit and pause the current queue.","WillDM",MessageBoxButton.YesNoCancel,MessageBoxImage.Question);if(choice!=MessageBoxResult.No){e.Cancel=true;if(choice==MessageBoxResult.Yes)WindowState=WindowState.Minimized;return;}}CancelShutdown();closing=true;timer.Stop();ReportBrowser();Pause(jobs.Where(x=>x.Busy));var stopLimit=DateTime.UtcNow.AddSeconds(3);while(jobs.Any(j=>j.IsTorrent&&j.Busy)&&DateTime.UtcNow<stopLimit)Thread.Sleep(30);if(jobs.Any(j=>j.IsTorrent&&j.Busy)){closing=false;timer.Start();e.Cancel=true;MessageBox.Show("Pausing torrent transfers. Close WillDM again in a moment.");}Save();};
+ Closing+=(s,e)=>{if(!exitRequested&&!closing){e.Cancel=true;MinimizeToTray();return;}if(!closing&&(jobs.Any(j=>j.Busy)||activeMedia>0)){var choice=MessageBox.Show("Downloads are running. Keep WillDM running in the background? Choose No to exit and pause the current queue.","WillDM",MessageBoxButton.YesNoCancel,MessageBoxImage.Question);if(choice!=MessageBoxResult.No){e.Cancel=true;exitRequested=false;if(choice==MessageBoxResult.Yes)MinimizeToTray();return;}}CancelShutdown();closing=true;timer.Stop();ReportBrowser();Pause(jobs.Where(x=>x.Busy));var stopLimit=DateTime.UtcNow.AddSeconds(3);while(jobs.Any(j=>j.IsTorrent&&j.Busy)&&DateTime.UtcNow<stopLimit)Thread.Sleep(30);if(jobs.Any(j=>j.IsTorrent&&j.Busy)){closing=false;exitRequested=false;timer.Start();e.Cancel=true;MessageBox.Show("Pausing torrent transfers. Close WillDM again in a moment.");}Save();};
  KeyDown+=(s,e)=>{if(e.Key==Key.Escape&&currentDetail!=null){HideDetails();e.Handled=true;return;}if(Keyboard.Modifiers!=ModifierKeys.Control)return;if(e.Key==Key.F){search.Focus();e.Handled=true;}if(e.Key==Key.N)Add(false);if(e.Key==Key.V&&!search.IsKeyboardFocused){var v=Clipboard.GetText().Trim();if(v.StartsWith("magnet:?"))Torrent(v);else Add(false);e.Handled=true;}};}
  StackPanel welcome;
  void Shell(){
@@ -109,5 +110,6 @@ public partial class WillDM{
  welcome.Visibility=jobs.Count==0&&filter==0&&search.Text==""?Visibility.Visible:Visibility.Collapsed;empty.Visibility=pos==0&&welcome.Visibility!=Visibility.Visible?Visibility.Visible:Visibility.Collapsed;empty.Text="No matching downloads";
  status.Text=pos+" shown     •     "+jobs.Count(j=>j.Busy)+" active     •     "+Format(jobs.Sum(j=>j.Rate))+"/s";Enable();}
 }
+
 
 

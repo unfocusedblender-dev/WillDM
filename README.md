@@ -19,8 +19,10 @@ Manage files, authorized media and torrents in one desktop library. No WillDM ac
 | Inline details | View transfer progress, part activity, speed and destination inside the main window. |
 | Video downloads | Choose available audio language, quality and format for authorized, unprotected video and supported HLS or DASH manifest links. |
 | Torrents | Open BitTorrent v1 magnet links or .torrent files, choose individual files, and manage persistent transfers in the dashboard. |
-| Browser integration | Optional Chrome and Brave companion extension, with a choice to use WillDM or keep the download in the browser. |
+| Browser integration | Optional Chrome and Brave companion extension. Direct file links are caught before the browser save prompt where possible, with browser fallback. |
 | Software updates | Check the latest stable GitHub release, read its changelog and install the verified package from inside WillDM. |
+| File organization | New downloads are saved in Video, Music, Documents, Archives, Programs, Images, Torrents or Other folders by default. |
+| Background mode | Close the window to keep transfers running in the Windows notification area. Reopen or explicitly exit from the tray icon. |
 | Completion action | Manually arm a one-time PC shutdown after the watched queue completes successfully. A 60-second countdown allows cancellation. Off by default. |
 
 Actual speeds, available video formats and resume support depend on the source. Protected streams and restricted or authenticated sources may be unsupported.
@@ -45,13 +47,15 @@ The companion extension requires the desktop app. Installation is currently avai
 3. Enable **Developer mode** and click **Load unpacked**.
 4. Choose the folder containing manifest.json. The default location is `%LOCALAPPDATA%\WillDM\Chrome`.
 5. Pin **WillDM Integration** to your toolbar. Refresh open video tabs.
-6. In the browser's download settings, turn off **Ask where to save each file before downloading** if you want WillDM's destination confirmation to appear first.
+6. Direct file links can be caught before the browser starts. For dynamically generated downloads, turn off **Ask where to save each file before downloading** in the browser if you want WillDM's confirmation to appear first. The extension has no access to this browser-wide preference. The extension toolbar context menu opens browser download settings. Restore your preferred setting manually if you remove WillDM.
 7. Click a supported download, then choose **Use WillDM** or **Keep in browser**.
 
-Right-click the extension to turn automatic capture on or off. For short-lived, signed-in or form-based downloads choose Keep in browser. Very small files may finish in the browser before detection. Reload the unpacked extension after updating it.
+Right-click the extension to turn automatic capture on or off. For short-lived, signed-in or form-based downloads choose Keep in browser. Very small files may finish in the browser before detection. Direct-link capture requires access to ordinary HTTP and HTTPS pages. If the extension is disabled or removed, browsers handle links normally. Reload the unpacked extension after updating it.
 
 ## Using WillDM
 
+- Close the window to keep WillDM running in the system tray. Double-click its tray icon to reopen it or right-click and select **Exit WillDM** to fully quit. Before a manual installation, exit from the tray. The in-app updater exits automatically.
+- New downloads use file-type subfolders under your configured download folder. Existing files and in-progress transfers stay in their original locations. Choose a custom destination per download or disable organization in Settings.
 - **Ctrl+N** adds file links. **Ctrl+V** pastes a direct link or magnet. **Ctrl+F** searches your library.
 - Choose **Video link** and paste the authorized media URL. Public, unprotected HLS (.m3u8) and DASH (.mpd) manifests can be entered directly when supported by the media engine. Select the audio language, format and resolution. WillDM prefers a uniquely identified original audio track, then a uniquely identified default track. When the source reports multiple ambiguous tracks, choose one before starting.
 - Choose **Torrent** or open a magnet link / .torrent file. Magnet links need metadata from peers before file selection is possible. Select the individual files and choose a destination.
@@ -72,6 +76,7 @@ Only download or share material when you have permission and the service allows 
 Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, update package verification, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
+
 
 
 

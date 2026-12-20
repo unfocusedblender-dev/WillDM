@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -19,10 +19,11 @@ public partial class WillDM{
  static void Actions(StackPanel p,params Button[] b){var row=Row();foreach(var x in b)row.Children.Add(M(x,9));row.HorizontalAlignment=HorizontalAlignment.Right;p.Children.Add(M(row,0,19));}
  void Settings(){
  StackPanel p;var d=Dialog("Settings",out p);var x=Folder(p,folder);var n=Input(p,"Simultaneous direct downloads   ·   1–10",slots.ToString());var speed=Input(p,"Speed limit per file   ·   KiB/s",cap.ToString());p.Children.Add(Note("Use 0 for unlimited speed. Priority applies when a slot opens."));
+ var sort=new CheckBox{IsChecked=organize,Content="Organize downloads in folders by file type"};p.Children.Add(M(sort,0,3,0,12));
  var show=new CheckBox{IsChecked=previews,Content="Show download details inside the main window when a file starts"};p.Children.Add(M(show,0,3,0,18));
  var power=new CheckBox{IsChecked=shutdownArmed,Content="Shut down PC after queued downloads finish (one time)"};p.Children.Add(M(power,0,0,0,7));p.Children.Add(Note("Optional. A 60-second cancelable countdown begins when the queue finishes successfully."));
- p.Children.Add(T("Chrome and Brave",15,dark,true));p.Children.Add(Note("In Extensions, enable Developer mode and choose Load unpacked. In browser download settings, turn off “Ask where to save each file before downloading” so WillDM can show its own destination picker first."));p.Children.Add(B("Open extension folder",()=>Open(Path.Combine(root,"Chrome"))));
- Actions(p,B("Cancel",d.Close),B("Save changes",()=>{int a,b;if(!int.TryParse(n.Text,out a)||a<1||a>10||!int.TryParse(speed.Text,out b)||b<0||b>1000000)throw new Exception("Enter 1–10 downloads and a speed from 0 to 1,000,000.");var f=ValidateFolder(x.Text);File.WriteAllLines(prefs,new[]{f,a.ToString(),b.ToString(),show.IsChecked.ToString()});folder=f;slots=a;cap=b;previews=show.IsChecked==true;if(power.IsChecked==true&&!shutdownArmed)ArmShutdown();else if(power.IsChecked!=true&&shutdownArmed)CancelShutdown();dirty=true;d.Close();},true));d.ShowDialog();}
+ p.Children.Add(T("Chrome and Brave",15,dark,true));p.Children.Add(Note("Load the extension in Chrome or Brave. WillDM catches explicit file links before the browser starts and handles other downloads when the browser permits it. To avoid the browser save dialog for generated links, turn off Ask where to save each file before downloading in your browser settings."));p.Children.Add(B("Open extension folder",()=>Open(Path.Combine(root,"Chrome"))));p.Children.Add(Note("Closing WillDM keeps it running in the notification area. Right-click its tray icon to exit."));
+ Actions(p,B("Cancel",d.Close),B("Save changes",()=>{int a,b;if(!int.TryParse(n.Text,out a)||a<1||a>10||!int.TryParse(speed.Text,out b)||b<0||b>1000000)throw new Exception("Enter 1–10 downloads and a speed from 0 to 1,000,000.");var f=ValidateFolder(x.Text);File.WriteAllLines(prefs,new[]{f,a.ToString(),b.ToString(),show.IsChecked.ToString(),sort.IsChecked.ToString()});folder=f;slots=a;cap=b;previews=show.IsChecked==true;organize=sort.IsChecked==true;if(power.IsChecked==true&&!shutdownArmed)ArmShutdown();else if(power.IsChecked!=true&&shutdownArmed)CancelShutdown();dirty=true;d.Close();},true));d.ShowDialog();}
  static string ValidateFolder(string f){if(!Path.IsPathRooted(f))throw new Exception("Choose a full destination path.");return Directory.CreateDirectory(f).FullName;}
  void Add(bool video){
  StackPanel p;var d=Dialog(video?"Video link":"Add downloads",out p);string clip="";try{clip=Clipboard.GetText().Trim();}catch{}
@@ -33,15 +34,15 @@ public partial class WillDM{
  var links=x.Text.Split('\n').Select(a=>a.Trim()).Where(a=>a!="").ToArray();
  if(links.Length==0||links.Any(a=>{Uri u;return !Uri.TryCreate(a,UriKind.Absolute,out u)||(u.Scheme!="http"&&u.Scheme!="https")||u.UserInfo!="";}))throw new Exception("Enter a valid HTTP or HTTPS link.");
  DateTime due=DateTime.MinValue;if(later.IsChecked==true&&!DateTime.TryParse(when.Text,out due))throw new Exception("Enter a date and time.");
- string target=ValidateFolder(path.Text);if(video){d.Close();Video(links[0],target);return;}
- string before=folder;try{folder=target;foreach(var link in links)Enqueue(link,due);}finally{folder=before;}
+ string target=ValidateFolder(path.Text);bool custom=!DownloadFolders.SamePath(target,folder);if(video){d.Close();Video(links[0],custom?target:null);return;}
+ string before=folder;try{folder=target;foreach(var link in links)Enqueue(link,due,"",-1,custom);}finally{folder=before;}
  filter=0;search.Clear();Save();RefreshRows();d.Close();},true);go.IsDefault=video;Actions(p,B("Cancel",d.Close),go);d.Loaded+=(s,e)=>{x.Focus();x.SelectAll();};d.ShowDialog();}
  void Open(string dir){Directory.CreateDirectory(dir);Process.Start("explorer.exe",Quote(dir));}
  void Reveal(Transfer j){if(j!=null&&j.IsTorrent){Open(j.TorrentFolder);return;}if(j!=null&&File.Exists(j.PathName))Process.Start("explorer.exe","/select,"+Quote(j.PathName));else Open(j==null?folder:Path.GetDirectoryName(j.PathName));}
  void Details(){var j=Selected().FirstOrDefault();if(j!=null)ShowTransfer(j);}
  class UniformGridEx:System.Windows.Controls.Primitives.UniformGrid{public UniformGridEx(){Rows=1;}}
  async void Video(string link,string destination=null){
- string target=destination??folder;StackPanel p;var d=Dialog("Choose video quality",out p);d.Width=710;
+ string target=destination??DownloadFolders.Destination(folder,"video.mp4",organize);StackPanel p;var d=Dialog("Choose video quality",out p);d.Width=710;
  var note=Note("Checking available video and audio streams…");p.Children.Add(note);var bar=new ProgressBar{IsIndeterminate=true,Height=5};p.Children.Add(bar);
  var audioPicker=new ComboBox{MinHeight=40,Padding=new Thickness(8),IsEnabled=false};
  p.Children.Add(M(T("Audio language",14,dark,true),0,15,0,7));p.Children.Add(audioPicker);
@@ -60,7 +61,7 @@ public partial class WillDM{
   list.Visibility=Visibility.Visible;list.SelectedIndex=Math.Max(0,track.Formats.FindIndex(v=>v.height<=1080&&v.ext=="mp4"));
   if(list.SelectedItem!=null)list.ScrollIntoView(list.SelectedItem);
  };
- if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;d.Show();d.Activate();
+ RestoreWindow();d.Show();d.Activate();
  try{using(var proc=Helper("yt-dlp.exe",Probe(link),tools)){proc.Start();d.Closed+=(s,e)=>{try{if(!proc.HasExited)proc.Kill();}catch{}};
  var output=proc.StandardOutput.ReadToEndAsync();var errors=proc.StandardError.ReadToEndAsync();await Task.Run(()=>proc.WaitForExit());if(!d.IsVisible)return;
  if(proc.ExitCode!=0)throw new Exception(await errors);var choices=AudioFormats(await output);if(choices.Count==0)throw new Exception("No unprotected video formats found.");
@@ -93,3 +94,5 @@ public partial class WillDM{
  }catch(Exception ex){log.Text=ex.Message;title.Text="Transfer failed";toggle.Content="Retry";}finally{if(tracked){activeMedia--;tracked=false;}if(group!=IntPtr.Zero)CloseHandle(group);group=IntPtr.Zero;if(current!=null)current.Dispose();current=null;}};
  toggle=B("Stop",()=>{if(current!=null)stop();else start();},true);Actions(p,B("Open folder",()=>Open(target)),toggle);d.Closing+=(s,e)=>stop();d.Show();start();}
 }
+
+
