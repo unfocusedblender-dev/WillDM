@@ -35,3 +35,7 @@ Only download or share material when you have permission and the service allows 
 Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run **./work/wpf-build.ps1**. Run **./test.ps1** with Node.js installed to build and check the queue, transfer engine and extension handoff. The browser extension lives in **outputs/Chrome**.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in work/wpf/Fetch.cs. These third-party executables are not bundled in the public installer.
+
+### Torrent links
+
+WillDM Setup registers magnet links and .torrent files with Windows. Opening either brings up the Add torrent dialog, even if WillDM is already running. Existing Windows default-app choices may need to be changed through Settings. The browser companion also opens completed .torrent downloads when automatic capture is enabled. Reload an unpacked extension after updating.

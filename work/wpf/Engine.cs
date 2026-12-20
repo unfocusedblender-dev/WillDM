@@ -162,10 +162,10 @@ public partial class WillDM:Window {
   if(n<0)return "—";double v=n;int k=0;while(v>=1024&&k<4){v/=1024;k++;}return v.ToString("0.#")+" "+new[]{"B","KB","MB","GB","TB"}[k];
  }
  void TickQueue(){
-  if(closing)return;ReportBrowser();Inbox();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
+  if(closing)return;ReportBrowser();Inbox();ProcessTorrentRequests();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
   foreach(var j in jobs){j.Limit=(int)cap;j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
   foreach(var j in Ready(jobs).Take(Math.Max(0,(int)slots-jobs.Count(t=>t.Busy))).ToArray()){
-   j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&panels.Count<3){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();}));}catch(InvalidOperationException){}});
+   j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&panels.Count<3){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
   }
   RefreshRows();if(jobs.Any(j=>j.Busy))Save();
  }

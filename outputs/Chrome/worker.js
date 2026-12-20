@@ -40,6 +40,7 @@ function handoff(data){
 }
 chrome.downloads.onCreated.addListener(async d=>{
  if(d.incognito||d.byExtensionId||d.state!=='in_progress'||d.paused||!web(d.finalUrl||d.url)||d.danger&&d.danger!=='safe'||!(await chrome.storage.local.get({auto:true})).auto)return
+ if(/\.torrent(?:$|[?#])/i.test(d.filename||d.finalUrl||d.url)||/application\/x-bittorrent/i.test(d.mime||""))return
  if(/^(text\/html|application\/xhtml\+xml|text\/uri-list)/i.test(d.mime||''))return
  try{await chrome.downloads.pause(d.id)}catch{return}
  try{
@@ -54,4 +55,14 @@ chrome.downloads.onCreated.addListener(async d=>{
   }
  }catch{}
  await chrome.downloads.resume(d.id).catch(()=>{})
+})
+
+chrome.downloads.onChanged.addListener(async change=>{
+ if(change.state?.current!=='complete')return
+ try{
+  const [item]=await chrome.downloads.search({id:change.id})
+  if(!item||item.incognito||item.byExtensionId||item.danger&&item.danger!=='safe'||!item.exists||!(/\.torrent$/i.test(item.filename||'')))return
+  if(!(await chrome.storage.local.get({auto:true})).auto)return
+  await chrome.runtime.sendNativeMessage('com.willdm.bridge',{torrentFile:item.filename})
+ }catch{}
 })

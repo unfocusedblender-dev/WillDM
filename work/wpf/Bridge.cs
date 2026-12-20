@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Web.Script.Serialization;
 using System.Threading;
 public partial class WillDM{
- public class Request{public string url;public bool video;public bool automatic;public string name;public long bytes;}
+ public class Request{public string url;public string torrentFile;public bool video;public bool automatic;public string name;public long bytes;}
  static JavaScriptSerializer json=new JavaScriptSerializer();
  static Stream Output=Console.OpenStandardOutput();
  static void Answer(object o){
@@ -19,6 +19,10 @@ public partial class WillDM{
    var reader=new BinaryReader(Console.OpenStandardInput());
    int size=reader.ReadInt32();if(size<=0||size>65536)throw new Exception("Invalid length");
    var req=json.Deserialize<Request>(Encoding.UTF8.GetString(reader.ReadBytes(size)));
+   if(!String.IsNullOrEmpty(req.torrentFile)){
+    if(req.torrentFile.IndexOfAny(new[]{'"','\r','\n','\0'})>=0||!Path.IsPathRooted(req.torrentFile)||!req.torrentFile.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase)||!File.Exists(req.torrentFile))throw new ArgumentException("Invalid torrent file");
+    Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"WillDM.exe"),"--open-torrent \""+req.torrentFile+"\"");Answer(new{ok=true});return;
+   }
    Uri uri;if(!Uri.TryCreate(req.url,UriKind.Absolute,out uri)||!String.IsNullOrEmpty(uri.UserInfo)||(uri.Scheme!="http"&&uri.Scheme!="https")||req.url.Length>12000||req.url.IndexOfAny(new[]{'\r','\n','"','\0'})>=0)throw new Exception("Invalid link");
    if(!req.video){
     var app=App();var d=new Window{Title="WillDM   /   Confirm download",Icon=Logo(),Width=505,SizeToContent=SizeToContent.Height,Topmost=true,WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize,FontSize=14};
