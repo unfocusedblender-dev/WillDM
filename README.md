@@ -4,7 +4,7 @@
 
 Manage files, authorized media and torrents in one desktop library. No WillDM account, paid tier or subscription. WillDM is free and will remain free.
 
-[**Download WillDM**](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [**Installation video**](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.4/WillDM-Installation-and-Features.mp4) · [Privacy notice](PRIVACY.md)
+[**Download WillDM**](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [**Installation video**](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.8/WillDM-Final.mp4) · [Privacy notice](PRIVACY.md)
 
 ![WillDM dashboard with example downloads](docs/images/dashboard.png)
 
