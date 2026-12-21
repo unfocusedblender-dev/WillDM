@@ -9,3 +9,9 @@
 work/multi-fixture.torrent
 work/torrent-run-*/
 work/magnet-test-*/
+
+!android/AndroidManifest.xml
+!android/res/**/*.xml
+*.jks
+*.keystore
+*.apk

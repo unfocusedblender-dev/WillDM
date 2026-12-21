@@ -2,6 +2,8 @@
 
 **A free download manager for Windows 10 and 11 (x64).**
 
+[Android preview 0.9.5 — source and build instructions](android/README.md) · Android 10 or newer, ARM64 or x86-64.
+
 Manage files, authorized media and torrents in one desktop library. No WillDM account, paid tier or subscription. WillDM is free and will remain free.
 
 [**Download WillDM**](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [**Installation video**](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.8/WillDM-Final.mp4) · [Privacy notice](PRIVACY.md)
@@ -76,7 +78,3 @@ Only download or share material when you have permission and the service allows 
 Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, update package verification, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
-
-
-
-
