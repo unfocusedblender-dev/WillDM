@@ -191,8 +191,8 @@ public partial class WillDM:Window {
   return "--no-conf=true --enable-color=false --seed-time=0 --bt-save-metadata=true --check-integrity=true --allow-overwrite=false --file-allocation=none --auto-save-interval=1 --summary-interval=1 --show-console-readout=true --dir="+Quote(dest)+" "+input;
  }
 
- static string Probe(string link){string args="--ignore-config --no-playlist --simulate --encoding utf-8 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --print "+Quote("%(formats.:.{format_id,height,width,fps,ext,vcodec,acodec,filesize,filesize_approx,has_drm,language,language_preference,format_note,abr})j")+" -- "+Quote(link);return args;}
- static Process Movie(string link,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print after_move:filepath --no-simulate --progress -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+Regex.Replace(selector,@"[^A-Za-z0-9._+-]+","_")+".%(ext)s")+" -- "+Quote(link),target);
+ static string Probe(string link){return "--ignore-config --no-playlist --simulate --encoding utf-8 --socket-timeout 10 --retries 1 --extractor-retries 1 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --dump-single-json -- "+Quote(link);}
+ static Process Movie(string metadataPath,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print after_move:filepath --no-simulate --progress -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+Regex.Replace(selector,@"[^A-Za-z0-9._+-]+","_")+".%(ext)s")+" --load-info-json "+Quote(metadataPath),target);
   proc.StartInfo.EnvironmentVariables["PATH"]=dir+";"+Environment.GetEnvironmentVariable("PATH");
 return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr CreateJobObject(IntPtr attrs,string name);
@@ -200,6 +200,7 @@ return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool TerminateJobObject(IntPtr job,uint code);
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
 }
+
 
 
 

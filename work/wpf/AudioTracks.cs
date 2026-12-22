@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
@@ -65,18 +65,20 @@ public partial class WillDM {
  }
 
  static string GuardAudio(StreamInfo audio){
-  // Keep the exact format ID and enforce reported language/preference on the second extraction.
-  // The extractor may assign a different suffixed ID on a later request.
+  // The download uses the same metadata snapshot as this picker. The exact ID
+  // identifies the chosen audio track; language protects against a changed ID.
   string selector=audio.format_id;
   if(!String.IsNullOrWhiteSpace(audio.language)&&Regex.IsMatch(audio.language,@"^[A-Za-z0-9_-]+$"))
    selector+="[language="+audio.language+"]";
-  if(audio.language_preference.HasValue)
-   selector+="[language_preference="+audio.language_preference.Value.ToString(CultureInfo.InvariantCulture)+"]";
-  else if((audio.format_note??"").IndexOf("original",StringComparison.Ordinal)>=0)
-   selector+="[format_note*=original]";
   return selector;
  }
 
+ public static List<AudioChoice> MetadataAudioFormats(string json){
+  var serializer=new JavaScriptSerializer{MaxJsonLength=32000000,RecursionLimit=256};
+  var metadata=serializer.DeserializeObject(json) as Dictionary<string,object>;
+  if(metadata==null||!metadata.ContainsKey("formats"))throw new InvalidOperationException("No usable video formats were reported.");
+  return AudioFormats(serializer.Serialize(metadata["formats"]));
+ }
  public static List<AudioChoice> AudioFormats(string json){
   var streams=(new JavaScriptSerializer{MaxJsonLength=16000000}.Deserialize<StreamInfo[]>(json)??new StreamInfo[0])
     .Where(x=>x!=null&&x.has_drm!=true&&Regex.IsMatch(x.format_id??"","^[a-zA-Z0-9_.-]+$")).ToList();
@@ -119,3 +121,5 @@ public partial class WillDM {
   return -1; // No unambiguous original/default track: the user must make a choice.
  }
 }
+
+

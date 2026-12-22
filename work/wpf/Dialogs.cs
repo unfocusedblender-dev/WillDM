@@ -48,7 +48,7 @@ public partial class WillDM{
  p.Children.Add(M(T("Audio language",14,dark,true),0,15,0,7));p.Children.Add(audioPicker);
  var languageNote=Note("Select the soundtrack before choosing a resolution.");p.Children.Add(languageNote);
  var list=new ListBox{Height=300,Visibility=Visibility.Collapsed,BorderThickness=new Thickness(0)};p.Children.Add(list);
- var go=B("Download",()=>{var item=list.SelectedItem as ListBoxItem;if(item!=null){RunMedia(link,target,(string)item.Tag);d.Close();}},true);go.IsEnabled=false;Actions(p,B("Cancel",d.Close),go);
+ string metadata=null;var go=B("Download",()=>{var item=list.SelectedItem as ListBoxItem;if(item!=null&&metadata!=null){RunMedia(link,target,(string)item.Tag,metadata);d.Close();}},true);go.IsEnabled=false;Actions(p,B("Cancel",d.Close),go);
  list.SelectionChanged+=(s,e)=>go.IsEnabled=list.SelectedItem!=null&&audioPicker.SelectedItem!=null;
  audioPicker.SelectionChanged+=(s,e)=>{
   list.Items.Clear();go.IsEnabled=false;var track=audioPicker.SelectedItem as AudioChoice;if(track==null)return;
@@ -63,15 +63,15 @@ public partial class WillDM{
  };
  RestoreWindow();d.Show();d.Activate();
  try{using(var proc=Helper("yt-dlp.exe",Probe(link),tools)){proc.Start();d.Closed+=(s,e)=>{try{if(!proc.HasExited)proc.Kill();}catch{}};
- var output=proc.StandardOutput.ReadToEndAsync();var errors=proc.StandardError.ReadToEndAsync();await Task.Run(()=>proc.WaitForExit());if(!d.IsVisible)return;
- if(proc.ExitCode!=0)throw new Exception(await errors);var choices=AudioFormats(await output);if(choices.Count==0)throw new Exception("No unprotected video formats found.");
+ var output=proc.StandardOutput.ReadToEndAsync();var errors=proc.StandardError.ReadToEndAsync();bool finished=await Task.Run(()=>{if(proc.WaitForExit(45000))return true;try{proc.Kill();}catch{}return false;});if(!d.IsVisible)return;if(!finished)throw new TimeoutException("Video lookup timed out. Close and try again.");
+ if(proc.ExitCode!=0)throw new Exception(await errors);metadata=await output;var choices=MetadataAudioFormats(metadata);if(choices.Count==0)throw new Exception("No unprotected video formats found.");
  note.Text="Choose an audio language and video format. Sizes are estimates.";audioPicker.ItemsSource=choices;audioPicker.IsEnabled=true;audioPicker.SelectedIndex=DefaultAudioIndex(choices);
  languageNote.Text=audioPicker.SelectedIndex>=0&&choices[audioPicker.SelectedIndex].Rank==3?"Original soundtrack selected by default.":"Choose another language if your preferred track is available.";
  if(audioPicker.SelectedIndex<0)languageNote.Text="Several tracks are available. Select the language you want to continue.";
  }}
  catch(Exception ex){note.Text=ex.Message;}finally{bar.Visibility=Visibility.Collapsed;}}
  void Torrent(string initial){ShowTorrentPicker(initial);}
- void RunMedia(string link,string target,string selector){
+ void RunMedia(string link,string target,string selector,string metadata=null){
  Directory.CreateDirectory(target);bool torrent=selector==null;StackPanel p;var d=Dialog(torrent?"Torrent transfer":"Video download",out p);
  var title=T("Connecting…",16,accent,true);p.Children.Add(title);
  var bar=new ProgressBar{IsIndeterminate=true,Height=8,Foreground=C(accent)};p.Children.Add(M(bar,0,15,0,15));
@@ -79,8 +79,9 @@ public partial class WillDM{
  Process current=null;IntPtr group=IntPtr.Zero;bool stopped=false;bool tracked=false;
  Action stop=()=>{if(current==null||current.HasExited)return;stopped=true;if(group==IntPtr.Zero||!TerminateJobObject(group,1))current.Kill();};
  Button toggle=null;Action start=null;
- start=async()=>{try{
- var proc=torrent?Helper("aria2c.exe",TorrentArgs(link,target),tools):Movie(link,selector,target);
+ start=async()=>{string infoPath=null;try{
+ if(!torrent){if(String.IsNullOrWhiteSpace(metadata))throw new InvalidOperationException("Refresh the video qualities first.");infoPath=Path.Combine(root,"video-"+Guid.NewGuid().ToString("N")+".info.json");File.WriteAllText(infoPath,metadata,new System.Text.UTF8Encoding(false));}
+ var proc=torrent?Helper("aria2c.exe",TorrentArgs(link,target),tools):Movie(infoPath,selector,target);
  string saved=null;stopped=false;title.Text="Connecting…";bar.IsIndeterminate=true;toggle.Content=torrent?"Pause":"Stop";
  DataReceivedEventHandler lineHandler=(s,e)=>{if(String.IsNullOrWhiteSpace(e.Data))return;Dispatcher.BeginInvoke(new Action(()=>{
  if(!d.IsVisible||current!=proc)return;var text=e.Data;var percent=Regex.Match(text,@"(\d+)(?:\.\d+)?%");
@@ -89,10 +90,11 @@ public partial class WillDM{
  }));};
  proc.OutputDataReceived+=lineHandler;proc.ErrorDataReceived+=lineHandler;proc.Start();current=proc;activeMedia++;tracked=true;group=CreateJobObject(IntPtr.Zero,null);if(group!=IntPtr.Zero&&!AssignProcessToJobObject(group,proc.Handle)){CloseHandle(group);group=IntPtr.Zero;}
  proc.BeginOutputReadLine();proc.BeginErrorReadLine();await Task.Run(()=>proc.WaitForExit());await Dispatcher.Yield(DispatcherPriority.Background);
- bool ok=proc.ExitCode==0&&!stopped;if(ok)completedMedia++;else failedMedia++;bar.IsIndeterminate=false;if(ok)bar.Value=100;title.Text=ok?"Download complete":stopped?"Transfer stopped":"Transfer failed";toggle.Content="Resume";toggle.IsEnabled=!ok;
+ bool ok=proc.ExitCode==0&&!stopped;if(ok)completedMedia++;else failedMedia++;bar.IsIndeterminate=false;if(ok)bar.Value=100;title.Text=ok?"Download complete":stopped?"Transfer stopped":"Transfer failed";toggle.Content=torrent?"Resume":stopped?"Resume":"Refresh qualities";toggle.IsEnabled=!ok;
  if(ok&&!torrent&&saved!=null&&!jobs.Any(j=>j.PathName==saved)){long bytes=new FileInfo(saved).Length;jobs.Add(new Transfer{Url=link,PathName=saved,Done=bytes,Size=bytes,State="Finished"});Save();RefreshRows();}
- }catch(Exception ex){log.Text=ex.Message;title.Text="Transfer failed";toggle.Content="Retry";}finally{if(tracked){activeMedia--;tracked=false;}if(group!=IntPtr.Zero)CloseHandle(group);group=IntPtr.Zero;if(current!=null)current.Dispose();current=null;}};
- toggle=B("Stop",()=>{if(current!=null)stop();else start();},true);Actions(p,B("Open folder",()=>Open(target)),toggle);d.Closing+=(s,e)=>stop();d.Show();start();}
+ }catch(Exception ex){log.Text=ex.Message;title.Text="Transfer failed";toggle.Content="Retry";}finally{if(infoPath!=null)try{File.Delete(infoPath);}catch(IOException){}if(tracked){activeMedia--;tracked=false;}if(group!=IntPtr.Zero)CloseHandle(group);group=IntPtr.Zero;if(current!=null)current.Dispose();current=null;}};
+ toggle=B("Stop",()=>{if(current!=null)stop();else if(!torrent&&!stopped){d.Close();Video(link,target);}else start();},true);Actions(p,B("Open folder",()=>Open(target)),toggle);d.Closing+=(s,e)=>stop();d.Show();start();}
 }
+
 
 
