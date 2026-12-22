@@ -28,6 +28,14 @@ chrome.contextMenus.onClicked.addListener((i,t)=>{
 })
 chrome.action.onClicked.addListener(t=>send(t.url,true))
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m.prefetchVideo&&s.tab&&!s.tab.incognito){
+  const source=new URL(s.url||s.tab.url||'https://invalid.invalid')
+  const id=source.searchParams.get('v')
+  if(source.hostname==='www.youtube.com'&&source.pathname==='/watch'&&/^[A-Za-z0-9_-]{11}$/.test(id||'')){
+   chrome.storage.local.get({auto:true}).then(({auto})=>auto?chrome.runtime.sendNativeMessage('com.willdm.bridge',{url:'https://www.youtube.com/watch?v='+id,prefetch:true}):{ok:false}).then(r=>reply(r.ok===true),()=>reply(false));return true
+  }
+  reply(false);return true
+ }
  if(m.video&&s.tab){send(m.url||s.url||s.tab.url,true).then(reply);return true}
  if(m.directDownload&&s.tab&&!s.tab.incognito&&web(m.url)){
   chrome.storage.local.get({auto:true}).then(({auto})=>auto?handoff({url:m.url,name:m.name||'',bytes:-1,automatic:true,video:false}):false).then(ok=>{if(!ok)allowBrowser(m.url);reply(ok)},()=>{allowBrowser(m.url);reply(false)});return true
@@ -74,5 +82,6 @@ chrome.downloads.onChanged.addListener(async change=>{
   await chrome.runtime.sendNativeMessage('com.willdm.bridge',{torrentFile:item.filename})
  }catch{}
 })
+
 
 

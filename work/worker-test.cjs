@@ -19,6 +19,10 @@ reply({ok:false});assert.equal(await preflight,false)
 let before=calls.length
 await listener({...d,url:item.finalUrl})
 assert.equal(calls.length,before)
+const prefetched=await new Promise(resolve=>messageListener({prefetchVideo:true},{url:'https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=10',tab:{incognito:false}},resolve))
+assert.equal(prefetched,true)
+assert.deepEqual(posted,{url:'https://www.youtube.com/watch?v=aqz-KE-bpKQ',prefetch:true})
 await listener({...d,mime:'text/html'})
 assert.deepEqual(calls,['pause','cancel','pause','resume','pause','resume']);item={...item,state:'complete',exists:true,filename:'C:\\Downloads\\fixture.torrent'};await changes({id:31,state:{current:'complete'}});assert.equal(posted.torrentFile,item.filename);console.log('Browser simulations passed',calls)})()
+
 

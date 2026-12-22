@@ -114,7 +114,7 @@ public partial class WillDM {
    if(running){stop();return;}
    if(success){d.Close();return;}
    if(stopped){start();return;}
-   d.Close();Video(link,target);
+   d.Close();Video(link,target,true);
   },true);
   Actions(body,B("Open folder",()=>Open(target)),B("Minimize",()=>d.WindowState=WindowState.Minimized),toggle);
   d.Closing+=(s,e)=>{if(running&&!closing){e.Cancel=true;d.WindowState=WindowState.Minimized;}else if(running)stop();};
@@ -122,4 +122,5 @@ public partial class WillDM {
   videoWindows.Add(d);d.Show();start();
  }
 }
+
 

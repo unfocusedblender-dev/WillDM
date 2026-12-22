@@ -1,5 +1,5 @@
 (() => {
- let host, player, current='', timer, button, hint, close, pinned=false
+ let host, player, current='', timer, button, hint, close, pinned=false, prefetched='', playbackSince=0
  const hide=()=>{if(!pinned&&host)host.style.opacity='0.25'}
  const reveal=()=>{if(!host)return;host.style.opacity='1';clearTimeout(timer);timer=setTimeout(hide,4500)}
  function mount(p){
@@ -41,10 +41,19 @@
    if(player)player.removeEventListener('pointermove',reveal)
    host?.remove();host=null;player=null;pinned=false
    if(!p||!id)return
-   player=p;current=id;mount(p);player.addEventListener('pointermove',reveal,{passive:true})
+   player=p;current=id;prefetched='';playbackSince=0;mount(p);player.addEventListener('pointermove',reveal,{passive:true})
   }
   host.style.display=p.classList.contains('ad-showing')?'none':'block'
+  const video=p.querySelector('video')
+  if(document.visibilityState==='visible'&&video&&!video.paused&&!p.classList.contains('ad-showing')){
+   if(!playbackSince)playbackSince=Date.now()
+   if(prefetched!==id&&Date.now()-playbackSince>=3000){
+    prefetched=id
+    chrome.runtime.sendMessage({prefetchVideo:true}).catch(()=>{})
+   }
+  }else playbackSince=0
  }
  document.addEventListener('yt-navigate-finish',render)
  setInterval(render,1100);render()
 })()
+

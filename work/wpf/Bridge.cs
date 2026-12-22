@@ -6,13 +6,14 @@ using System.Diagnostics;
 using System.Web.Script.Serialization;
 using System.Threading;
 public partial class WillDM{
- public class Request{public string url;public string torrentFile;public bool video;public bool automatic;public string name;public long bytes;}
+ public class Request{public string url;public string torrentFile;public bool video;public bool prefetch;public bool automatic;public string name;public long bytes;}
  static JavaScriptSerializer json=new JavaScriptSerializer();
  static Stream Output=Console.OpenStandardOutput();
  static void Answer(object o){
   var bytes=Encoding.UTF8.GetBytes(json.Serialize(o));
   var w=new BinaryWriter(Output);w.Write(bytes.Length);w.Write(bytes);w.Flush();
  }
+ static Mutex NativeMutex(){try{return Mutex.OpenExisting("Local\\WillDM_Desktop_v1");}catch(WaitHandleCannotBeOpenedException){return null;}}
  [STAThread] static void Main(string[] args){
   try{
    if(args.Length==0||args[0]!="chrome-extension://bchinmcabcndglghfpbcfppkegpkgipc/")throw new Exception("Unknown extension");
@@ -24,6 +25,18 @@ public partial class WillDM{
     Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"WillDM.exe"),"--open-torrent \""+req.torrentFile+"\"");Answer(new{ok=true});return;
    }
    Uri uri;if(!Uri.TryCreate(req.url,UriKind.Absolute,out uri)||!String.IsNullOrEmpty(uri.UserInfo)||(uri.Scheme!="http"&&uri.Scheme!="https")||req.url.Length>12000||req.url.IndexOfAny(new[]{'\r','\n','"','\0'})>=0)throw new Exception("Invalid link");
+   if(req.prefetch){
+    // Prefetch only while the desktop app is already running; never open a window.
+    using(var mutex=NativeMutex()){
+     if(mutex==null){Answer(new{ok=false});return;}
+     if(uri.Host!="www.youtube.com"||uri.AbsolutePath!="/watch"){Answer(new{ok=false});return;}
+     var cacheRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WillDM");
+     Directory.CreateDirectory(cacheRoot);
+     var request=Path.Combine(cacheRoot,Guid.NewGuid().ToString("N"));
+     File.WriteAllText(request+".tmp",uri.AbsoluteUri);
+     File.Move(request+".tmp",request+".prefetch");Answer(new{ok=true});return;
+    }
+   }
    string destination="";
    if(!req.video){
     var app=App();var d=new Window{Title="WillDM   /   Confirm download",Icon=Logo(),Width=505,SizeToContent=SizeToContent.Height,Topmost=true,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize,FontSize=14};
@@ -52,4 +65,5 @@ public partial class WillDM{
   }catch(Exception e){Answer(new{ok=false,error=e.Message});}
  }
 }
+
 

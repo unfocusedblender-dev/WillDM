@@ -1,18 +1,45 @@
 # WillDM
 
-**A free download manager for Windows 10 and 11 (x64).**
+**Free download manager for Android and Windows.** Save files and videos for offline use, choose which torrent files to keep, and track transfers in one library. No WillDM account or subscription required. WillDM is free and will remain free.
 
-[Android preview 0.9.5 — source and build instructions](android/README.md) · Android 10 or newer, ARM64 or x86-64.
+[**Download Android APK · 0.9.5 preview**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Android-0.9.5.apk) · [**Download Windows installer**](https://github.com/unfocusedblender-dev/WillDM/releases/latest/download/WillDM-Setup.exe)
 
-Manage files, authorized media and torrents in one desktop library. No WillDM account, paid tier or subscription. WillDM is free and will remain free.
+## WillDM for Android
 
-[**Download WillDM**](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [**Installation video**](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.8/WillDM-Final.mp4) · [Privacy notice](PRIVACY.md)
+<table>
+<tr>
+<td width="270">
+<a href="https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Pulse.mp4"><img src="docs/images/willdm-android.gif" alt="Animated demo of pasting a video link, selecting Hindi audio and 1080p quality, and choosing torrent files" width="240"></a>
+</td>
+<td valign="middle">
+
+### Save a video for later
+
+1. Tap **+** and paste a link, or share it from your browser.
+2. Pick an available audio language and video quality.
+3. Tap **Download** and find the saved video in **Library**.
+
+For torrents, select individual files before downloading. Pause and resume torrent transfers from your library.
+
+[**Watch the 30-second demo with sound**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Pulse.mp4)
+
+[**Get the Android APK**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Android-0.9.5.apk) · [Installation and checksums](https://github.com/unfocusedblender-dev/WillDM/releases/tag/android-v0.9.5)
+
+</td>
+</tr>
+</table>
+
+Android 10 or newer · ARM64 or x86-64 · Preview signed with a local test key. [Android guide and source](android/README.md)
+
+## WillDM for Windows
+
+Windows 10 and 11 (x64) · [Windows releases](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [Installation video](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.8/WillDM-Final.mp4) · [Privacy notice](PRIVACY.md)
 
 ![WillDM dashboard with example downloads](docs/images/dashboard.png)
 
 *Example downloads shown for illustration.*
 
-## Features
+## Windows features
 
 | Feature | What it does |
 | --- | --- |
@@ -29,7 +56,7 @@ Manage files, authorized media and torrents in one desktop library. No WillDM ac
 
 Actual speeds, available video formats and resume support depend on the source. Protected streams and restricted or authenticated sources may be unsupported.
 
-## Install WillDM
+## Install WillDM on Windows
 
 1. Open [Releases](https://github.com/unfocusedblender-dev/WillDM/releases/latest) and download **WillDM-Setup.exe**.
 2. Compare its SHA-256 with the checksum file if desired. The installer is unsigned.
@@ -59,7 +86,7 @@ Right-click the extension to turn automatic capture on or off. For short-lived, 
 - Close the window to keep WillDM running in the system tray. Double-click its tray icon to reopen it or right-click and select **Exit WillDM** to fully quit. Before a manual installation, exit from the tray. The in-app updater exits automatically.
 - New downloads use file-type subfolders under your configured download folder. Existing files and in-progress transfers stay in their original locations. Choose a custom destination per download or disable organization in Settings.
 - **Ctrl+N** adds file links. **Ctrl+V** pastes a direct link or magnet. **Ctrl+F** searches your library.
-- Choose **Video link** and paste the authorized media URL. Public, unprotected HLS (.m3u8) and DASH (.mpd) manifests can be entered directly when supported by the media engine. Select the audio language, format and resolution. WillDM reuses the available-format metadata from the quality picker when starting the transfer. If a stream expires or becomes unavailable, choose Refresh qualities to check again. The video transfer window shows current-stream progress, speed, and remaining time. Minimize it or close it while downloading to keep the transfer running. Reopen from the taskbar or the Video transfers item in the More or system tray menu. Use Stop to stop the transfer. WillDM prefers a uniquely identified original audio track, then a uniquely identified default track. When the source reports multiple ambiguous tracks, choose one before starting.
+- Choose **Video link** and paste the authorized media URL. Public, unprotected HLS (.m3u8) and DASH (.mpd) manifests can be entered directly when supported by the media engine. Select the audio language, format and resolution. WillDM reuses the available-format metadata from the quality picker when starting the transfer. The updated Chrome and Brave extension warms the format cache while a visible YouTube video plays if WillDM is already running and automatic capture is enabled. The cache is maintained in memory for five minutes. If a stream expires or becomes unavailable, choose Refresh qualities to check again. The video transfer window shows current-stream progress, speed, and remaining time. Minimize it or close it while downloading to keep the transfer running. Reopen from the taskbar or the Video transfers item in the More or system tray menu. Use Stop to stop the transfer. WillDM prefers a uniquely identified original audio track, then a uniquely identified default track. When the source reports multiple ambiguous tracks, choose one before starting.
 - Choose **Torrent** or open a magnet link / .torrent file. Magnet links need metadata from peers before file selection is possible. Select the individual files and choose a destination.
 - Double-click a download to see its inline details. Back to downloads returns to the dashboard while it continues. Right-click a row for individual options. A speed limit of -1 inherits the global limit. Zero means unlimited.
 - Enable one-time PC shutdown manually through Settings or the More menu. Paused or active tracked downloads postpone shutdown. Failed or removed jobs cancel it. You can cancel the countdown at any time.
@@ -78,5 +105,6 @@ Only download or share material when you have permission and the service allows 
 Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, update package verification, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
+
 
 

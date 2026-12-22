@@ -164,7 +164,7 @@ public partial class WillDM:Window {
   if(n<0)return "—";double v=n;int k=0;while(v>=1024&&k<4){v/=1024;k++;}return v.ToString("0.#")+" "+new[]{"B","KB","MB","GB","TB"}[k];
  }
  void TickQueue(){
-  if(closing)return;CheckShowRequest();ReportBrowser();Inbox();ProcessTorrentRequests();CheckShutdown();CheckSupportReminder();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
+  if(closing)return;CheckShowRequest();ReportBrowser();ProcessVideoPrefetch();Inbox();ProcessTorrentRequests();CheckShutdown();CheckSupportReminder();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
   foreach(var j in jobs){j.Limit=j.SpeedLimit>=0?j.SpeedLimit:(int)cap;if(!j.IsTorrent)j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
   foreach(var j in Ready(jobs).Take(Math.Max(0,(int)slots-jobs.Count(t=>t.Busy))).ToArray()){
    j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&currentDetail==null){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{if(j.IsTorrent)j.RunTorrent(Path.Combine(tools,"aria2c.exe"));else j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(!j.IsTorrent&&j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});
@@ -191,7 +191,7 @@ public partial class WillDM:Window {
   return "--no-conf=true --enable-color=false --seed-time=0 --bt-save-metadata=true --check-integrity=true --allow-overwrite=false --file-allocation=none --auto-save-interval=1 --summary-interval=1 --show-console-readout=true --dir="+Quote(dest)+" "+input;
  }
 
- static string Probe(string link){return "--ignore-config --no-playlist --simulate --encoding utf-8 --socket-timeout 10 --retries 1 --extractor-retries 1 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --dump-single-json -- "+Quote(link);}
+ static string Probe(string link){return "--ignore-config --no-playlist --simulate --encoding utf-8 --socket-timeout 10 --retries 1 --extractor-retries 1 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --dump-single-json "+(YoutubeLookupKey(link)!=null?"--no-check-formats --extractor-args "+Quote("youtube:skip=translated_subs")+" ":"")+"-- "+Quote(link);}
  static Process Movie(string metadataPath,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print "+Quote("after_move:WILLDM_FILE|%(filepath)s")+" --no-simulate --progress --progress-template "+Quote("download:WILLDM_PROGRESS|%(progress._percent_str)s|%(progress._downloaded_bytes_str)s|%(progress._total_bytes_str,progress._total_bytes_estimate_str)s|%(progress._speed_str)s|%(progress._eta_str)s")+" -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+Regex.Replace(selector,@"[^A-Za-z0-9._+-]+","_")+".%(ext)s")+" --load-info-json "+Quote(metadataPath),target);
   proc.StartInfo.EnvironmentVariables["PATH"]=dir+";"+Environment.GetEnvironmentVariable("PATH");
 return proc;}
@@ -200,6 +200,8 @@ return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool TerminateJobObject(IntPtr job,uint code);
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
 }
+
+
 
 
 
