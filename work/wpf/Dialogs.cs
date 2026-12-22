@@ -71,30 +71,5 @@ public partial class WillDM{
  }}
  catch(Exception ex){note.Text=ex.Message;}finally{bar.Visibility=Visibility.Collapsed;}}
  void Torrent(string initial){ShowTorrentPicker(initial);}
- void RunMedia(string link,string target,string selector,string metadata=null){
- Directory.CreateDirectory(target);bool torrent=selector==null;StackPanel p;var d=Dialog(torrent?"Torrent transfer":"Video download",out p);
- var title=T("Connecting…",16,accent,true);p.Children.Add(title);
- var bar=new ProgressBar{IsIndeterminate=true,Height=8,Foreground=C(accent)};p.Children.Add(M(bar,0,15,0,15));
- var log=new TextBox{Height=146,TextWrapping=TextWrapping.Wrap,IsReadOnly=true,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};p.Children.Add(log);
- Process current=null;IntPtr group=IntPtr.Zero;bool stopped=false;bool tracked=false;
- Action stop=()=>{if(current==null||current.HasExited)return;stopped=true;if(group==IntPtr.Zero||!TerminateJobObject(group,1))current.Kill();};
- Button toggle=null;Action start=null;
- start=async()=>{string infoPath=null;try{
- if(!torrent){if(String.IsNullOrWhiteSpace(metadata))throw new InvalidOperationException("Refresh the video qualities first.");infoPath=Path.Combine(root,"video-"+Guid.NewGuid().ToString("N")+".info.json");File.WriteAllText(infoPath,metadata,new System.Text.UTF8Encoding(false));}
- var proc=torrent?Helper("aria2c.exe",TorrentArgs(link,target),tools):Movie(infoPath,selector,target);
- string saved=null;stopped=false;title.Text="Connecting…";bar.IsIndeterminate=true;toggle.Content=torrent?"Pause":"Stop";
- DataReceivedEventHandler lineHandler=(s,e)=>{if(String.IsNullOrWhiteSpace(e.Data))return;Dispatcher.BeginInvoke(new Action(()=>{
- if(!d.IsVisible||current!=proc)return;var text=e.Data;var percent=Regex.Match(text,@"(\d+)(?:\.\d+)?%");
- if(percent.Success){bar.IsIndeterminate=false;bar.Value=Math.Min(100,int.Parse(percent.Groups[1].Value));title.Text=text.Trim();}
- else if(text.Length<2048){if(Path.IsPathRooted(text)&&File.Exists(text))saved=text;if(log.Text.Length>14000)log.Clear();log.AppendText(text+"\r\n");log.ScrollToEnd();}
- }));};
- proc.OutputDataReceived+=lineHandler;proc.ErrorDataReceived+=lineHandler;proc.Start();current=proc;activeMedia++;tracked=true;group=CreateJobObject(IntPtr.Zero,null);if(group!=IntPtr.Zero&&!AssignProcessToJobObject(group,proc.Handle)){CloseHandle(group);group=IntPtr.Zero;}
- proc.BeginOutputReadLine();proc.BeginErrorReadLine();await Task.Run(()=>proc.WaitForExit());await Dispatcher.Yield(DispatcherPriority.Background);
- bool ok=proc.ExitCode==0&&!stopped;if(ok)completedMedia++;else failedMedia++;bar.IsIndeterminate=false;if(ok)bar.Value=100;title.Text=ok?"Download complete":stopped?"Transfer stopped":"Transfer failed";toggle.Content=torrent?"Resume":stopped?"Resume":"Refresh qualities";toggle.IsEnabled=!ok;
- if(ok&&!torrent&&saved!=null&&!jobs.Any(j=>j.PathName==saved)){long bytes=new FileInfo(saved).Length;jobs.Add(new Transfer{Url=link,PathName=saved,Done=bytes,Size=bytes,State="Finished"});Save();RefreshRows();}
- }catch(Exception ex){log.Text=ex.Message;title.Text="Transfer failed";toggle.Content="Retry";}finally{if(infoPath!=null)try{File.Delete(infoPath);}catch(IOException){}if(tracked){activeMedia--;tracked=false;}if(group!=IntPtr.Zero)CloseHandle(group);group=IntPtr.Zero;if(current!=null)current.Dispose();current=null;}};
- toggle=B("Stop",()=>{if(current!=null)stop();else if(!torrent&&!stopped){d.Close();Video(link,target);}else start();},true);Actions(p,B("Open folder",()=>Open(target)),toggle);d.Closing+=(s,e)=>stop();d.Show();start();}
 }
-
-
 

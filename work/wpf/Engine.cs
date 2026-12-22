@@ -192,7 +192,7 @@ public partial class WillDM:Window {
  }
 
  static string Probe(string link){return "--ignore-config --no-playlist --simulate --encoding utf-8 --socket-timeout 10 --retries 1 --extractor-retries 1 --js-runtimes "+Quote("deno:"+Path.Combine(tools,"deno.exe"))+" --dump-single-json -- "+Quote(link);}
- static Process Movie(string metadataPath,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print after_move:filepath --no-simulate --progress -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+Regex.Replace(selector,@"[^A-Za-z0-9._+-]+","_")+".%(ext)s")+" --load-info-json "+Quote(metadataPath),target);
+ static Process Movie(string metadataPath,string selector,string target){var dir=tools;var exe=Path.Combine(dir,"yt-dlp.exe");  var proc=Helper("yt-dlp.exe","--ignore-config --no-playlist --no-overwrites --windows-filenames --newline --no-colors --encoding utf-8 --print "+Quote("after_move:WILLDM_FILE|%(filepath)s")+" --no-simulate --progress --progress-template "+Quote("download:WILLDM_PROGRESS|%(progress._percent_str)s|%(progress._downloaded_bytes_str)s|%(progress._total_bytes_str,progress._total_bytes_estimate_str)s|%(progress._speed_str)s|%(progress._eta_str)s")+" -N 8 --downloader http:aria2c --downloader-args \"aria2c:-x8 -s8 -k1M --summary-interval=1 --console-log-level=warn --show-console-readout=true\" --ffmpeg-location "+Quote(dir)+" --js-runtimes "+Quote("deno:"+Path.Combine(dir,"deno.exe"))+" -f "+Quote(selector)+" -o "+Quote("%(title).110B [%(id)s] %(height)sp-"+Regex.Replace(selector,@"[^A-Za-z0-9._+-]+","_")+".%(ext)s")+" --load-info-json "+Quote(metadataPath),target);
   proc.StartInfo.EnvironmentVariables["PATH"]=dir+";"+Environment.GetEnvironmentVariable("PATH");
 return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr CreateJobObject(IntPtr attrs,string name);
@@ -200,6 +200,8 @@ return proc;}
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool TerminateJobObject(IntPtr job,uint code);
  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
 }
+
+
 
 
 

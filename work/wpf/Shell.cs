@@ -58,7 +58,7 @@ public partial class WillDM{
  var buttons=Row(B("Torrent",()=>Torrent(""),false,"M5 15 L11 6 L19 16 Z M12 2 A3 3 0 1 1 11.99 2 M5 15 A3 3 0 1 1 4.99 15 M19 15 A3 3 0 1 1 18.99 15"),M(B("Video link",()=>Add(true),false,icons[6]),9,0,9),B("Add download",()=>Add(false),true,"M12 4 V20 M4 12 H20"));
  var top=Pair(Stack(heading,M(sub,0,4)),buttons);DockPanel.SetDock(top,Dock.Top);main.Children.Add(top);
  var men=new ContextMenu();Action<string,Action> item=(text,fn)=>{var mi=new MenuItem{Header=text};mi.Click+=(s,e)=>{fn();Save();RefreshRows();};men.Items.Add(mi);};
- item("Download details",Details);
+ item("Download details",Details);item("Video transfers",RestoreVideoTransfers);
  item("Per-download settings",()=>DownloadOptions(Selected().FirstOrDefault()));
  item("Pause selected",()=>Pause(Selected()));item("Resume selected",()=>Resume(Selected()));
  item("Open file",()=>{var j=Selected().FirstOrDefault();if(j!=null&&j.State=="Finished"){if(j.IsTorrent)Reveal(j);else if(File.Exists(j.PathName))Process.Start(j.PathName);}});
@@ -110,6 +110,7 @@ public partial class WillDM{
  welcome.Visibility=jobs.Count==0&&filter==0&&search.Text==""?Visibility.Visible:Visibility.Collapsed;empty.Visibility=pos==0&&welcome.Visibility!=Visibility.Visible?Visibility.Visible:Visibility.Collapsed;empty.Text="No matching downloads";
  status.Text=pos+" shown     •     "+jobs.Count(j=>j.Busy)+" active     •     "+Format(jobs.Sum(j=>j.Rate))+"/s";Enable();}
 }
+
 
 
 

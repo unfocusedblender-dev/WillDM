@@ -16,6 +16,7 @@ public partial class WillDM {
   trayIcon=new Forms.NotifyIcon{Icon=IconForTray(),Text="WillDM · Download Manager",Visible=true};
   var menu=new Forms.ContextMenuStrip();
   menu.Items.Add("Open WillDM",null,(s,e)=>Dispatcher.BeginInvoke(new Action(RestoreWindow)));
+  menu.Items.Add("Video transfers",null,(s,e)=>Dispatcher.BeginInvoke(new Action(RestoreVideoTransfers)));
   menu.Items.Add("Open downloads folder",null,(s,e)=>Dispatcher.BeginInvoke(new Action(()=>Open(folder))));
   menu.Items.Add(new Forms.ToolStripSeparator());
   menu.Items.Add("Exit WillDM",null,(s,e)=>Dispatcher.BeginInvoke(new Action(()=>{exitRequested=true;Close();})));
@@ -34,4 +35,5 @@ public partial class WillDM {
  void CheckShowRequest(){if(showRequest!=null&&showRequest.WaitOne(0))RestoreWindow();}
  void ExitForUpdate(){exitRequested=true;Close();}
 }
+
 
