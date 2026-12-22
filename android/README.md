@@ -1,6 +1,14 @@
 # WillDM for Android
 
-0.9.5 is a local test build for Android 10 and newer, on ARM64 or x86-64. The update preserves the existing library. Home separates transfers from the last three completed files. Open Library to search or filter, long-press to select entries, or use the overflow button to share a file or copy its link. Removing history keeps completed files. The separate Delete action removes a supported media file after confirmation.
+[**Download APK · 0.9.5**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Android-0.9.5.apk) · [Release notes and checksums](https://github.com/unfocusedblender-dev/WillDM/releases/tag/android-v0.9.5) · [Watch the demo](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Pulse.mp4)
+
+WillDM is a free download manager for Android 10 or newer on ARM64 and x86-64 devices. This preview uses a local test signing key. Download the APK from the release, open it on your phone and follow the Android installation prompts.
+
+[![WillDM Android video and torrent download demo](../docs/images/willdm-android.gif)](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Pulse.mp4)
+
+## Using WillDM
+
+Home separates transfers from the last three completed files. Open Library to search or filter, long-press to select entries, or use the overflow button to share a file or copy its link. Removing history keeps completed files. The separate Delete action removes a supported media file after confirmation.
 
 Use + to paste an HTTPS link, import a BitTorrent v1 file or open a supported media page. Android shares and browser download intents are supported. Home keeps the sources under +. Android handles direct download progress and WillDM posts result notifications when enabled. Only save content you have permission to download. Protected streams are unsupported. Video options come from returned formats. When no original track is confirmed, review the audio language before starting. A preferred language that is unavailable requires a choice. Short-lived extraction data may be reused on the same device.
 
