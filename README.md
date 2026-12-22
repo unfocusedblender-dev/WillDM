@@ -1,39 +1,8 @@
-# WillDM
+# WillDM for Windows
 
-**Free download manager for Android and Windows.** Save files and videos for offline use, choose which torrent files to keep, and track transfers in one library. No WillDM account or subscription required. WillDM is free and will remain free.
+**A free download manager for Windows 10 and 11 (x64).** Save files and supported videos, choose which torrent files to keep, and manage transfers in one desktop library. No WillDM account or subscription required. WillDM is free and will remain free.
 
-[**Download Android APK · 0.9.5 preview**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Android-0.9.5.apk) · [**Download Windows installer**](https://github.com/unfocusedblender-dev/WillDM/releases/latest/download/WillDM-Setup.exe)
-
-## WillDM for Android
-
-<table>
-<tr>
-<td width="270">
-<a href="https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Pulse.mp4"><img src="docs/images/willdm-android.gif" alt="Animated demo of pasting a video link, selecting Hindi audio and 1080p quality, and choosing torrent files" width="240"></a>
-</td>
-<td valign="middle">
-
-### Save a video for later
-
-1. Tap **+** and paste a link, or share it from your browser.
-2. Pick an available audio language and video quality.
-3. Tap **Download** and find the saved video in **Library**.
-
-For torrents, select individual files before downloading. Pause and resume torrent transfers from your library.
-
-[**Watch the 30-second demo with sound**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Pulse.mp4)
-
-[**Get the Android APK**](https://github.com/unfocusedblender-dev/WillDM/releases/download/android-v0.9.5/WillDM-Android-0.9.5.apk) · [Installation and checksums](https://github.com/unfocusedblender-dev/WillDM/releases/tag/android-v0.9.5)
-
-</td>
-</tr>
-</table>
-
-Android 10 or newer · ARM64 or x86-64 · Preview signed with a local test key. [Android guide and source](android/README.md)
-
-## WillDM for Windows
-
-Windows 10 and 11 (x64) · [Windows releases](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [Installation video](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.8/WillDM-Final.mp4) · [Privacy notice](PRIVACY.md)
+[**Download Windows installer**](https://github.com/unfocusedblender-dev/WillDM/releases/latest/download/WillDM-Setup.exe) · [Release notes and checksums](https://github.com/unfocusedblender-dev/WillDM/releases/latest) · [Installation video](https://github.com/unfocusedblender-dev/WillDM/releases/download/v3.0.8/WillDM-Final.mp4) · [Privacy notice](PRIVACY.md)
 
 ![WillDM dashboard with example downloads](docs/images/dashboard.png)
 

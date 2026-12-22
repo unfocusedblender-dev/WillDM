@@ -1,4 +1,0 @@
-EasyList by The EasyList authors (https://easylist.to/).
-Unmodified list from https://easylist.to/easylist/easylist.txt under GPL-3.0 or later.
-License terms https://easylist.to/pages/licence.html and bundled LICENSE.txt.
-HaGeZi Multi LIGHT from https://github.com/hagezi/dns-blocklists under GPL-3.0.
