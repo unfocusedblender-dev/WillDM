@@ -2,6 +2,11 @@ const bypass=new Map()
 function allowBrowser(url){for(const [key,expiry] of bypass)if(expiry<=Date.now())bypass.delete(key);bypass.set(url,Date.now()+30000)}
 const web=u=>/^https?:\/\//i.test(u||'')
 chrome.runtime.onInstalled.addListener(()=>{
+ chrome.storage.local.get({setupOffered:false}).then(async settings=>{
+  if(settings.setupOffered)return
+  await chrome.tabs.create({url:chrome.runtime.getURL('setup.html')})
+  await chrome.storage.local.set({setupOffered:true})
+ })
  chrome.contextMenus.create({id:'file',title:'Download with WillDM',contexts:['link','video','audio','image']})
  chrome.contextMenus.create({id:'browser-settings',title:'Browser download settings',contexts:['action']})
  chrome.contextMenus.create({id:'video',title:'Download video from this page',contexts:['page','video','link']})
@@ -82,6 +87,7 @@ chrome.downloads.onChanged.addListener(async change=>{
   await chrome.runtime.sendNativeMessage('com.willdm.bridge',{torrentFile:item.filename})
  }catch{}
 })
+
 
 
 

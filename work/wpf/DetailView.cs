@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -30,31 +30,57 @@ public partial class WillDM {
   var body=new StackPanel();
   var back=B("Back to downloads",HideDetails,false,"M15 5 L8 12 15 19");
   var top=Pair(T("Download details",23,dark,true),back);body.Children.Add(M(top,0,0,0,22));
-  var name=T(TransferTitle(job),22,dark,true);name.TextWrapping=TextWrapping.Wrap;
-  body.Children.Add(name);
-  var location=Note(job.IsTorrent?job.TorrentFolder:job.PathName);body.Children.Add(location);
-  var summary=T("",18,accent,true);body.Children.Add(M(summary,0,8,0,9));
-  var overall=new ProgressBar{Height=12,Foreground=C(accent),Maximum=100};body.Children.Add(overall);
-  var bars=new UniformGridEx();body.Children.Add(M(bars,0,15,0,9));
-  var desc=Note("");body.Children.Add(desc);
-  var box=new TextBox{Text=job.Url,IsReadOnly=true};body.Children.Add(M(T("Source",13,dark,true),0,15,0,6));body.Children.Add(box);
+  string host=job.IsTorrent?"BitTorrent":new Uri(job.Url).Host;
+  var name=T("",19,dark,true);
+  var badge=T("",14,accent,true);
+  body.Children.Add(Pair(name,M(badge,16)));
+  body.Children.Add(M(T(host,13,grey),0,4,0,18));
+  var percent=T("",22,dark,true);
+  var amount=T("",14,grey);
+  var overall=new ProgressBar{Height=7,Maximum=100,Foreground=C(accent)};
+  var speed=T("",16,dark,true);
+  var eta=T("",16,dark,true);
+  var connections=T("",16,dark,true);
+  var metrics=new UniformGridEx();
+  metrics.Children.Add(Stack(T("Speed",12,grey),M(speed,0,4)));
+  metrics.Children.Add(Stack(T("Time remaining",12,grey),M(eta,0,4)));
+  metrics.Children.Add(Stack(T(job.IsTorrent?"Peers":"Connections",12,grey),M(connections,0,4)));
+  body.Children.Add(Box(Stack(Pair(percent,amount),M(overall,0,10,0,16),metrics),pale,12,18));
+  var reason=Note("");reason.Margin=new Thickness(0);reason.Foreground=C("#923D2B");
+  var alert=Box(reason,"#FFF1EB",9,13);
+  body.Children.Add(M(alert,0,12));
+  var location=T("",13,grey);
+  body.Children.Add(M(location,0,16));
   var toggle=B("Pause",()=>{if(job.Busy||job.State=="Queued")Pause(new[]{job});else Resume(new[]{job});Save();RefreshRows();},true);
   var open=B("Open folder",()=>Reveal(job));var prefsButton=B("Download settings",()=>DownloadOptions(job));
-  var actions=new WrapPanel();foreach(var button in new[]{toggle,open,prefsButton,B("Back to list",HideDetails)})actions.Children.Add(M(button,0,0,9,8));
+  var actions=new WrapPanel();foreach(var button in new[]{toggle,open,prefsButton})actions.Children.Add(M(button,0,0,9,8));
   body.Children.Add(M(actions,0,20));
+  var source=new TextBox{Text=job.Url,IsReadOnly=true};
+  body.Children.Add(new Expander{Header="File name and source link",Content=Stack(Note(TransferTitle(job)),source)});
   detailCard=Box(new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},white,14,24);
   detailCard.BorderThickness=new Thickness(1);detailCard.BorderBrush=C(line);
   detailsLayer.Children.Add(detailCard);detailsLayer.Visibility=Visibility.Visible;Fade(detailCard);
   Action paint=()=>{
    if(!jobs.Contains(job)){HideDetails();return;}
-   bool done=job.State=="Finished";int count=job.IsTorrent?1:Math.Max(1,Math.Min(job.Received.Length,job.Parts));
-   summary.Text=job.State+"   ·   "+Format(job.Done)+" / "+Format(job.Size)+"   ·   "+Format(job.Rate)+"/s";
+   bool done=job.State=="Finished",failed=job.State=="Failed";
+   var filename=TransferTitle(job);
+   name.Text=filename.Length>55&&!filename.Contains(" ")&&!Path.HasExtension(filename)?"Download from "+host:filename;
+   name.ToolTip=filename;
+   string dir=job.IsTorrent?job.TorrentFolder:Path.GetDirectoryName(job.PathName);
+   location.Text="Save folder    "+dir;location.ToolTip=dir;
+   badge.Text=job.State;badge.Foreground=C(failed?"#AD4129":done||job.Busy?accent:grey);
    overall.Value=done?100:job.Size>0?Math.Min(100,100.0*job.Done/job.Size):0;
-   bars.Visibility=job.IsTorrent?Visibility.Collapsed:Visibility.Visible;
-   if(bars.Children.Count!=count){bars.Children.Clear();for(int i=0;i<count;i++)bars.Children.Add(new ProgressBar{Height=8,Margin=new Thickness(2),Foreground=C(accent)});}
-   if(!job.IsTorrent){for(int i=0;i<count;i++){long size=i==count-1?job.Size-job.Size/count*i:job.Size/count;((ProgressBar)bars.Children[i]).Value=done?100:size>0?Math.Min(100,100.0*job.Received[i]/size):0;}}
-   desc.Text=job.State=="Failed"&&!String.IsNullOrEmpty(job.Error)?job.Error:job.IsTorrent?job.Active+" peers   ·   "+job.TorrentStatus:count+" parts   ·   "+job.Active+" active connections"+(job.Rate>0&&job.Size>job.Done?"   ·   "+Math.Ceiling((job.Size-job.Done)/(double)job.Rate)+" s left":"");
-   toggle.Content=job.State=="Pausing"?"Pausing…":job.Busy||job.State=="Queued"?"Pause":"Resume";
+   overall.IsIndeterminate=job.Busy&&job.Size<=0;
+   overall.Visibility=job.Size>0||job.Busy?Visibility.Visible:Visibility.Collapsed;
+   percent.Text=done?"100%":job.Size>0?overall.Value.ToString("0.##")+"%":job.Done>0?"Partial download":"No data received";
+   amount.Text=Format(job.Done)+(job.Size>0?" of "+Format(job.Size):" saved");
+   metrics.Visibility=job.Busy?Visibility.Visible:Visibility.Collapsed;
+   speed.Text=Format(job.Rate)+"/s";
+   eta.Text=job.Rate>0&&job.Size>job.Done?TimeSpan.FromSeconds(Math.Ceiling(Math.Min(31536000,(job.Size-job.Done)/(double)job.Rate))).ToString("c"):"Estimating…";
+   connections.Text=job.IsTorrent?job.Active.ToString():job.Active+" of "+job.Parts;
+   alert.Visibility=failed?Visibility.Visible:Visibility.Collapsed;
+   reason.Text=job.Error.Contains("web page")?"The site returned a web page. Try a fresh download link or choose Keep in browser if the site requires sign-in.":job.Error;
+   toggle.Content=job.State=="Pausing"?"Pausing…":job.Busy||job.State=="Queued"?"Pause":failed&&job.Done==0?"Retry":"Resume";
    toggle.Visibility=done?Visibility.Collapsed:Visibility.Visible;toggle.IsEnabled=job.State!="Pausing"&&!(job.Busy&&job.Stop);
   };
   detailTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};detailTimer.Tick+=(s,e)=>paint();paint();detailTimer.Start();
@@ -83,3 +109,4 @@ public partial class WillDM {
   },true));dialog.ShowDialog();
  }
 }
+

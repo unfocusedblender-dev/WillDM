@@ -48,7 +48,7 @@ public partial class Transfer {
  }
  void FinishFile(string tmp){
   if(PageBody(tmp)){Clear();throw new NotFile(page);}
-  if(Expected>0&&Done!=Expected){Clear();throw new NotFile("File size differs from the browser download.");}
+  if(Expected>0&&Done!=Expected){throw new NotFile("File size differs from the browser download.");}
   string path=PathName;
   if(!String.IsNullOrEmpty(suggested)&&String.IsNullOrEmpty(BrowserName)&&!String.Equals(Path.GetFileName(path),suggested,StringComparison.OrdinalIgnoreCase)){
    var dir=String.IsNullOrEmpty(OrganizationRoot)?Path.GetDirectoryName(path):DownloadFolders.Destination(OrganizationRoot,suggested,true);Directory.CreateDirectory(dir);path=Path.Combine(dir,suggested);

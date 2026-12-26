@@ -60,32 +60,77 @@ public partial class Transfer {
   long a=Size/Parts*i,z=i==Parts-1?Size-1:Size/Parts*(i+1)-1;
   long have=File.Exists(Part(i))?new FileInfo(Part(i)).Length:0;
   if(have>z-a+1)throw new IOException("Invalid partial file");
-  Received[i]=have;Interlocked.Add(ref Done,have);a+=have;if(a>z||Stop)return;
-  Interlocked.Increment(ref Active);try{using(var r=Open(a,z)){
-   if(r.StatusCode!=HttpStatusCode.PartialContent || r.Headers["Content-Range"]!="bytes "+a+"-"+z+"/"+Size || Tag(r)!=Validator)throw new IOException("Server changed the file or range");
-   Copy(r,i,z-a+1,true);}}finally{Interlocked.Decrement(ref Active);
-  }
+  a+=have;
+  if(a>z||Stop)return;
+  // For untagged sources, compare the join before appending to a saved part.
+  int overlap=Validator==null?(int)Math.Min(have,65536):0;
+  long start=a-overlap;
+  Interlocked.Increment(ref Active);
+  try{
+   using(var r=Open(start,z)){
+    if(r.StatusCode!=HttpStatusCode.PartialContent || r.Headers["Content-Range"]!="bytes "+start+"-"+z+"/"+Size || (Validator!=null&&Tag(r)!=Validator))
+     throw new NotFile("The source changed or refused resume. Saved data kept.");
+    if(overlap>0){
+     using(var previous=File.OpenRead(Part(i))){
+      previous.Seek(-overlap,SeekOrigin.End);
+      var incoming=r.GetResponseStream();
+      byte[] buf=new byte[overlap];
+      int read=0;
+      while(read<overlap){
+       int n=incoming.Read(buf,read,overlap-read);
+       if(n==0)throw new IOException("Resume check interrupted");
+       read+=n;
+      }
+      if(!new BinaryReader(previous).ReadBytes(overlap).SequenceEqual(buf))
+       throw new NotFile("The remote file differs from the saved data. Resume stopped.");
+     }
+    }
+    Copy(r,i,z-a+1,true);
+   }
+  }finally{Interlocked.Decrement(ref Active);}
  }
  public void Clear(){for(int i=0;i<=8;i++)File.Delete(Part(i));}
  public void Download(){
   Directory.CreateDirectory(Path.GetDirectoryName(PathName));
   if(File.Exists(PathName))throw new IOException("Destination already exists");
-  Done=0;Last=0;Array.Clear(Received,0,8);
-  HttpWebResponse probe=null;
-  try{probe=Open(0,0);}catch(WebException e){var response=e.Response as HttpWebResponse;if(response==null)throw;response.Close();probe=Open(-1,0);}
-  using(var r=probe){
-   Inspect(r);
-   var m=Regex.Match(r.Headers["Content-Range"]??"",@"^bytes 0-0/(\d+)$");
-   var tag=Tag(r);
-   if(r.StatusCode==HttpStatusCode.PartialContent && m.Success && tag!=null){
-    long len=long.Parse(m.Groups[1].Value);
-    int count=len>=4194304?8:len>=1048576?4:1;bool same=Validator==tag&&Size==len;if(!same)Clear();else if(Parts==4||Parts==8)count=Parts;
-    Validator=tag;Size=len;Parts=count;r.Close();
-    try{Parallel.For(0,Parts,Segment);}catch(AggregateException){if(Stop)return;Clear();Validator=null;Parts=1;Done=0;Array.Clear(Received,0,8);using(var full=Open(-1,0)){if(full.StatusCode!=HttpStatusCode.OK)throw new IOException("Range fallback failed");Size=full.ContentLength;Copy(full,0,Size,false);}}
-   }else{
-    Clear();Validator=null;Parts=1;
-    if(r.StatusCode==HttpStatusCode.OK){Size=r.ContentLength;Copy(r,0,Size,false);}
-    else{r.Close();using(var full=Open(-1,0)){if(full.StatusCode!=HttpStatusCode.OK)throw new IOException("Expected a complete file");Size=full.ContentLength;Copy(full,0,Size,false);}}
+  if(Parts!=1&&Parts!=4&&Parts!=8)throw new NotFile("Invalid segment layout.");
+  Array.Clear(Received,0,8);
+  bool complete=Size>0;
+  for(int i=0;i<Parts;i++){
+   if(File.Exists(Part(i)))Received[i]=new FileInfo(Part(i)).Length;
+   long expected=Size/Parts+(i==Parts-1?Size%Parts:0);
+   if(Received[i]!=expected)complete=false;
+  }
+  Done=Last=Received.Sum();
+  if(!complete){
+   HttpWebResponse probe;
+   try{probe=Open(0,0);}catch(WebException e){
+    if(e.Response==null)throw;
+    e.Response.Close();
+    if(Done>0)throw;
+    probe=Open(-1,0);
+   }
+   using(var r=probe){
+    Inspect(r);
+    var range=Regex.Match(r.Headers["Content-Range"]??"",@"^bytes 0-0/(\d+)$");
+    var tag=Tag(r);
+    if(r.StatusCode==HttpStatusCode.PartialContent&&range.Success){
+     long length=long.Parse(range.Groups[1].Value);
+     if(Done>0){
+      if(Size!=length||(Validator!=null&&Validator!=tag))
+       throw new NotFile("The file size or version changed. Saved data kept.");
+     }else{
+      Validator=tag;Size=length;
+      Parts=tag==null?1:length>=4194304?8:length>=1048576?4:1;
+     }
+     r.Close();
+     try{Parallel.For(0,Parts,Segment);}
+     catch(AggregateException error){if(Stop)return;throw error.Flatten().InnerExceptions[0];}
+    }else{
+     if(Done>0)throw new NotFile("This server did not accept resume. Saved data kept. Retry later or use a fresh link.");
+     if(r.StatusCode!=HttpStatusCode.OK)throw new IOException("Expected a complete file");
+     Validator=tag;Parts=1;Size=r.ContentLength;Copy(r,0,Size,false);
+    }
    }
   }
   if(Stop)return;
