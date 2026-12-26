@@ -26,3 +26,23 @@ public static class DownloadFolders {
    Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar),StringComparison.OrdinalIgnoreCase);
  }
 }
+
+public static class DownloadName {
+ public static bool Placeholder(string name){
+  if(String.IsNullOrWhiteSpace(name))return true;
+  var stem=Path.GetFileNameWithoutExtension(name);
+  if(System.Text.RegularExpressions.Regex.IsMatch(stem,@"^(download|file|attachment|export)( \(\d+\))?$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return true;
+  return System.Text.RegularExpressions.Regex.IsMatch(stem,@"^(?:[A-Za-z0-9_=-]{32,}|(?=[a-zA-Z0-9]*[0-9])(?=[a-zA-Z0-9]*[a-zA-Z])[a-zA-Z0-9]{10,})(?: \(\d+\))?$")&&!Path.HasExtension(name);
+ }
+ public static string Source(Uri uri){
+  string host=uri.Host;
+  if(host.EndsWith(".googleusercontent.com")&&host.Contains("photos-data-export"))return "Google Photos";
+  return host.StartsWith("www.")?host.Substring(4):host;
+ }
+ public static string Display(Uri uri,string name){
+  if(!Placeholder(name))return name;
+  if(Source(uri)=="Google Photos")return "Google Photos export";
+  if(Path.HasExtension(name)&&!name.EndsWith(".bin",StringComparison.OrdinalIgnoreCase))return name;
+  return "File download";
+ }
+}

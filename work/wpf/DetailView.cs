@@ -23,14 +23,19 @@ public partial class WillDM {
   currentDetail=null;
   if(detailsLayer!=null){detailsLayer.Visibility=Visibility.Collapsed;detailsLayer.Children.Clear();}
  }
- string TransferTitle(Transfer job){return job.IsTorrent?job.TorrentName:Path.GetFileName(job.PathName);}
+ string TransferTitle(Transfer job){
+  if(job.IsTorrent)return job.TorrentName;
+  string file=Path.GetFileName(job.PathName);
+  if(job.State=="Finished"&&Path.HasExtension(file))return file;
+  return DownloadName.Display(new Uri(job.Url),job.SuggestedName??file);
+ }
  void ShowTransfer(Transfer job) {
   if(job==null||detailsLayer==null)return;
   HideDetails();currentDetail=job;
   var body=new StackPanel();
   var back=B("Back to downloads",HideDetails,false,"M15 5 L8 12 15 19");
   var top=Pair(T("Download details",23,dark,true),back);body.Children.Add(M(top,0,0,0,22));
-  string host=job.IsTorrent?"BitTorrent":new Uri(job.Url).Host;
+  string host=job.IsTorrent?"BitTorrent":DownloadName.Source(new Uri(job.Url));
   var name=T("",19,dark,true);
   var badge=T("",14,accent,true);
   body.Children.Add(Pair(name,M(badge,16)));
@@ -56,7 +61,7 @@ public partial class WillDM {
   var actions=new WrapPanel();foreach(var button in new[]{toggle,open,prefsButton})actions.Children.Add(M(button,0,0,9,8));
   body.Children.Add(M(actions,0,20));
   var source=new TextBox{Text=job.Url,IsReadOnly=true};
-  body.Children.Add(new Expander{Header="File name and source link",Content=Stack(Note(TransferTitle(job)),source)});
+  body.Children.Add(new Expander{Header="File name and source link",Content=Stack(Note(Path.GetFileName(job.PathName)),source)});
   detailCard=Box(new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},white,14,24);
   detailCard.BorderThickness=new Thickness(1);detailCard.BorderBrush=C(line);
   detailsLayer.Children.Add(detailCard);detailsLayer.Visibility=Visibility.Visible;Fade(detailCard);
@@ -64,8 +69,8 @@ public partial class WillDM {
    if(!jobs.Contains(job)){HideDetails();return;}
    bool done=job.State=="Finished",failed=job.State=="Failed";
    var filename=TransferTitle(job);
-   name.Text=filename.Length>55&&!filename.Contains(" ")&&!Path.HasExtension(filename)?"Download from "+host:filename;
-   name.ToolTip=filename;
+   name.Text=filename;
+   name.ToolTip=job.PathName;
    string dir=job.IsTorrent?job.TorrentFolder:Path.GetDirectoryName(job.PathName);
    location.Text="Save folder    "+dir;location.ToolTip=dir;
    badge.Text=job.State;badge.Foreground=C(failed?"#AD4129":done||job.Busy?accent:grey);

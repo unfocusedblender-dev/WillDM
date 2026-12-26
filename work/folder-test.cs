@@ -16,6 +16,12 @@ class FolderTest{
   Assert(DownloadFolders.Destination(root,"a.zip",false)==root,"Custom folder");
   Assert(DownloadFolders.Enabled(new[]{"folder","2","0","True"}),"Older preferences default to organize");
   Assert(!DownloadFolders.Enabled(new[]{"folder","2","0","True","False"}),"Opt out");
+  var photos=new Uri("https://doc-1s-8s-photos-data-export.googleusercontent.com/download/abc");
+  Assert(DownloadName.Display(photos,new string('A',70))=="Google Photos export","Export label");
+  var site=new Uri("https://ts.buzzheavier.com/ck7nob6r1bcv");
+  Assert(DownloadName.Display(site,"ck7nob6r1bcv")=="File download","Short token");
+  Assert(DownloadName.Display(site,"Summer trip.zip")=="Summer trip.zip","Real name");
   Console.WriteLine("Download organization checks passed.");
  }
 }
+

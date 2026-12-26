@@ -92,15 +92,15 @@ public partial class WillDM{
  for(int i=0;i<nav.Length;i++){bool on=i==filter;string fg=on?"#77F3CE":"#D1DFEC";nav[i].Background=on?C("#194C50"):Brushes.Transparent;
  nav[i].Content=Pair(Row(Vector(icons[i],fg),M(T(labels[i],14,fg,on),11)),T(jobs.Count(j=>Match(j,i)).ToString(),12,fg));}
  heading.Text=labels[filter];sub.Text=jobs.Count+" files    ·    "+jobs.Count(j=>j.State=="Queued")+" queued    ·    "+jobs.Count(j=>j.State=="Finished")+" finished";
- var visible=jobs.Where(j=>Match(j,filter)&&(j.IsTorrent?j.TorrentName:Path.GetFileName(j.PathName)).IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+ var visible=jobs.Where(j=>Match(j,filter)&&(TransferTitle(j)).IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
  foreach(var item in list.Items.Cast<ListBoxItem>().Where(it=>!visible.Contains((Transfer)it.Tag)).ToArray())list.Items.Remove(item);
  int pos=0;foreach(var j in visible){
  if(pos>=list.Items.Count||((ListBoxItem)list.Items[pos]).Tag!=j)list.Items.Insert(pos,new ListBoxItem{Tag=j});
- var row=(ListBoxItem)list.Items[pos++];string key=j.PathName+j.State+j.Done+" "+j.Rate+" "+j.Priority+j.Error+j.Size+j.Due;
+ var row=(ListBoxItem)list.Items[pos++];string key=j.SuggestedName+j.PathName+j.State+j.Done+" "+j.Rate+" "+j.Priority+j.Error+j.Size+j.Due;
  if(row.Uid==key)continue;row.Uid=key;
- string name=j.IsTorrent?j.TorrentName:Path.GetFileName(j.PathName),ext=Path.GetExtension(name).TrimStart('.').ToUpperInvariant();bool done=j.State=="Finished",fail=j.State=="Failed";
+ string name=TransferTitle(j),ext=Path.GetExtension(name).TrimStart('.').ToUpperInvariant();bool done=j.State=="Finished",fail=j.State=="Failed";
  var tile=Box(Vector(icons[Enumerable.Range(6,5).FirstOrDefault(i=>Match(j,i))],Match(j,6)?"#7353C5":accent,21),Match(j,6)?"#F0EBFE":"#E1F6F0",10,10);tile.VerticalAlignment=VerticalAlignment.Center;
- var file=new DockPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,13,0)};file.Children.Add(M(tile,0,0,11));file.Children.Add(Stack(T(name,14,dark,true),M(T(j.IsTorrent?"TORRENT  ·  "+j.TorrentSelection.Split(',').Length+" selected":new Uri(j.Url).Host+(ext.Length>0?"   ·   "+ext:""),12,grey),0,4)));
+ var file=new DockPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,13,0)};file.Children.Add(M(tile,0,0,11));file.Children.Add(Stack(T(name,14,dark,true),M(T(j.IsTorrent?"TORRENT  ·  "+j.TorrentSelection.Split(',').Length+" selected":DownloadName.Source(new Uri(j.Url))+(ext.Length>0?"   ·   "+ext:""),12,grey),0,4)));
  string tone=done?accent:fail?"#B23F35":j.Busy?"#2563C7":grey;
  var pill=Box(T(j.State=="Queued"&&j.Due>DateTime.Now?j.Due.ToString("dd MMM HH:mm"):j.State,12,tone,true),done?"#E2F7EF":fail?"#FDEDEA":"#EAF1FB",12);pill.Padding=new Thickness(10,5,10,5);pill.HorizontalAlignment=HorizontalAlignment.Left;pill.VerticalAlignment=VerticalAlignment.Center;
  double fraction=done?1:j.Size>0?Math.Min(1,(double)j.Done/j.Size):0;

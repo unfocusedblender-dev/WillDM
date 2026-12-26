@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 public static class ReleaseUpdate {
- public const string CurrentVersion="3.0.12";
+ public const string CurrentVersion="3.0.13";
  public const string Repository="unfocusedblender-dev/WillDM";
  public const string ReleasesPage="https://github.com/"+Repository+"/releases";
  const string LatestApi="https://api.github.com/repos/"+Repository+"/releases/latest";

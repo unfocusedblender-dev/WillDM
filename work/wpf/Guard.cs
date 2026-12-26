@@ -9,7 +9,7 @@ public partial class Transfer {
  public string OrganizationRoot;
  public long Expected=-1;
  [XmlIgnore] public string Pending;
- string suggested;
+ public string SuggestedName;
  public class NotFile:IOException{public NotFile(string text):base(text){}}
  public static string SafeName(string value){
   var name=Path.GetFileName((value??"").Replace('/','\\').Replace(':','_'));
@@ -34,10 +34,17 @@ public partial class Transfer {
   if(!String.IsNullOrEmpty(r.ContentEncoding)&&r.ContentEncoding!="identity")throw new NotFile("Encoded response. Use your browser to download this file.");
   if(r.StatusCode==HttpStatusCode.OK&&Expected>0&&r.ContentLength>=0&&Expected!=r.ContentLength)throw new NotFile("Size differs from the browser download. Use your browser.");
   string name=SafeName(BrowserName);
-  if(name=="")name=ServerName(r);
-  if(name==""&&r.ResponseUri.AbsolutePath!=new Uri(Url).AbsolutePath)name=SafeName(Uri.UnescapeDataString(Path.GetFileName(r.ResponseUri.AbsolutePath)));
-  if(name!="")suggested=name;
-  if(Regex.IsMatch(suggested??PathName,@"(?i)\.(url|website|webloc|lnk|scf)$"))throw new NotFile(page);
+  if(DownloadName.Placeholder(name)){
+   var server=ServerName(r);
+   if(server!=""&&(name==""||!DownloadName.Placeholder(server)))name=server;
+  }
+  if(DownloadName.Placeholder(name)&&r.ResponseUri.AbsolutePath!=new Uri(Url).AbsolutePath){
+   var redirected=SafeName(Uri.UnescapeDataString(Path.GetFileName(r.ResponseUri.AbsolutePath)));
+   if(!DownloadName.Placeholder(redirected))name=redirected;
+  }
+  if(DownloadName.Placeholder(name)&&!DownloadName.Placeholder(Path.GetFileName(PathName)))name="";
+  if(name!="")SuggestedName=name;
+  if(Regex.IsMatch(SuggestedName??PathName,@"(?i)\.(url|website|webloc|lnk|scf)$"))throw new NotFile(page);
  }
  public static bool PageBody(string path){
   byte[] bytes=new byte[8192];int count;
@@ -50,10 +57,10 @@ public partial class Transfer {
   if(PageBody(tmp)){Clear();throw new NotFile(page);}
   if(Expected>0&&Done!=Expected){throw new NotFile("File size differs from the browser download.");}
   string path=PathName;
-  if(!String.IsNullOrEmpty(suggested)&&String.IsNullOrEmpty(BrowserName)&&!String.Equals(Path.GetFileName(path),suggested,StringComparison.OrdinalIgnoreCase)){
-   var dir=String.IsNullOrEmpty(OrganizationRoot)?Path.GetDirectoryName(path):DownloadFolders.Destination(OrganizationRoot,suggested,true);Directory.CreateDirectory(dir);path=Path.Combine(dir,suggested);
+  if(!String.IsNullOrEmpty(SuggestedName)&&DownloadName.Placeholder(BrowserName)&&!String.Equals(Path.GetFileName(path),SuggestedName,StringComparison.OrdinalIgnoreCase)){
+   var dir=String.IsNullOrEmpty(OrganizationRoot)?Path.GetDirectoryName(path):DownloadFolders.Destination(OrganizationRoot,SuggestedName,true);Directory.CreateDirectory(dir);path=Path.Combine(dir,SuggestedName);
    int n=1;
-   while(File.Exists(path)||Directory.Exists(path))path=Path.Combine(dir,Path.GetFileNameWithoutExtension(suggested)+" ("+(n++)+")"+Path.GetExtension(suggested));
+   while(File.Exists(path)||Directory.Exists(path))path=Path.Combine(dir,Path.GetFileNameWithoutExtension(SuggestedName)+" ("+(n++)+")"+Path.GetExtension(SuggestedName));
   }
   try{Mark(tmp);}catch{}
   File.Move(tmp,path);try{Clear();}catch{}PathName=path;State="Finished";
