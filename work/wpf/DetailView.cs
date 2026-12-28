@@ -58,7 +58,8 @@ public partial class WillDM {
   body.Children.Add(M(location,0,16));
   var toggle=B("Pause",()=>{if(job.Busy||job.State=="Queued")Pause(new[]{job});else Resume(new[]{job});Save();RefreshRows();},true);
   var open=B("Open folder",()=>Reveal(job));var prefsButton=B("Download settings",()=>DownloadOptions(job));
-  var actions=new WrapPanel();foreach(var button in new[]{toggle,open,prefsButton})actions.Children.Add(M(button,0,0,9,8));
+  var relocate=B("Move transfer…",()=>MoveTransfer(job));
+  var actions=new WrapPanel();foreach(var button in new[]{toggle,relocate,open,prefsButton})actions.Children.Add(M(button,0,0,9,8));
   body.Children.Add(M(actions,0,20));
   var source=new TextBox{Text=job.Url,IsReadOnly=true};
   body.Children.Add(new Expander{Header="File name and source link",Content=Stack(Note(Path.GetFileName(job.PathName)),source)});
@@ -86,6 +87,7 @@ public partial class WillDM {
    alert.Visibility=failed?Visibility.Visible:Visibility.Collapsed;
    reason.Text=job.Error.Contains("web page")?"The site returned a web page. Try a fresh download link or choose Keep in browser if the site requires sign-in.":job.Error;
    toggle.Content=job.State=="Pausing"?"Pausing…":job.Busy||job.State=="Queued"?"Pause":failed&&job.Done==0?"Retry":"Resume";
+   relocate.Visibility=!done&&!job.IsTorrent&&!job.Busy&&job.State!="Queued"?Visibility.Visible:Visibility.Collapsed;
    toggle.Visibility=done?Visibility.Collapsed:Visibility.Visible;toggle.IsEnabled=job.State!="Pausing"&&!(job.Busy&&job.Stop);
   };
   detailTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};detailTimer.Tick+=(s,e)=>paint();paint();detailTimer.Start();

@@ -139,6 +139,8 @@ public partial class Transfer {
   string tmp=Part(0);
   if(Parts>1){
    tmp=Part(8);
+   if(File.Exists(tmp))File.Delete(tmp);
+   if(!PathName.StartsWith(@"\\")&&new DriveInfo(Path.GetPathRoot(PathName)).AvailableFreeSpace<Size)throw new NotFile("Not enough space to combine the parts. Choose Move transfer to finish on another drive.");
    using(var output=File.Create(tmp))for(int i=0;i<Parts;i++)using(var input=File.OpenRead(Part(i)))input.CopyTo(output);
   }
   if(Stop)return;
@@ -158,11 +160,12 @@ public partial class WillDM:Window {
  string db=Path.Combine(root,"queue.xml"),folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","WillDM");
  List<Transfer> jobs=new List<Transfer>();
  XmlSerializer xml=new XmlSerializer(typeof(List<Transfer>));
- void Save(){
-  try{
+ void SaveQueue(){
    using(var f=File.Create(db+".new"))xml.Serialize(f,jobs);
    if(File.Exists(db))File.Replace(db+".new",db,null);else File.Move(db+".new",db);
-  }catch(Exception e){status.Text="Queue save failed - "+e.Message;}
+ }
+ void Save(){
+  try{SaveQueue();}catch(Exception e){status.Text="Queue save failed - "+e.Message;}
  }
  void Pause(IEnumerable<Transfer> items){foreach(var j in items)if(j.Busy){j.Stop=true;if(j.IsTorrent)j.State="Pausing";}else if(j.State=="Queued")j.State="Paused";}
  void Resume(IEnumerable<Transfer> items){foreach(var j in items)if(!j.Busy&&j.State!="Finished"){j.Due=DateTime.MinValue;j.State="Queued";j.Error="";}}
@@ -209,7 +212,7 @@ public partial class WillDM:Window {
   if(n<0)return "—";double v=n;int k=0;while(v>=1024&&k<4){v/=1024;k++;}return v.ToString("0.#")+" "+new[]{"B","KB","MB","GB","TB"}[k];
  }
  void TickQueue(){
-  if(closing)return;CheckShowRequest();ReportBrowser();ProcessVideoPrefetch();Inbox();ProcessTorrentRequests();CheckShutdown();CheckSupportReminder();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
+  if(closing)return;CheckShowRequest();ReportBrowser();if(movingTransfer)return;ProcessVideoPrefetch();Inbox();ProcessTorrentRequests();CheckShutdown();CheckSupportReminder();if(!dirty&&!jobs.Any(t=>t.Busy||t.State=="Queued"))return;dirty=false;
   foreach(var j in jobs){j.Limit=j.SpeedLimit>=0?j.SpeedLimit:(int)cap;if(!j.IsTorrent)j.Rate=j.Busy?Math.Max(0,j.Done-j.Last):0;j.Last=j.Done;}
   foreach(var j in Ready(jobs).Take(Math.Max(0,(int)slots-jobs.Count(t=>t.Busy))).ToArray()){
    j.Stop=false;j.Busy=true;j.State="Downloading";if(previews&&!j.PopupShown&&currentDetail==null){j.PopupShown=true;ShowTransfer(j);}Task.Run(()=>{if(j.IsTorrent)j.RunTorrent(Path.Combine(tools,"aria2c.exe"));else j.Run();try{if(!closing)Dispatcher.BeginInvoke(new Action(()=>{dirty=true;Save();if(!j.IsTorrent&&j.State=="Finished"&&j.PathName.EndsWith(".torrent",StringComparison.OrdinalIgnoreCase))QueueTorrentOpen(j.PathName);}));}catch(InvalidOperationException){}});

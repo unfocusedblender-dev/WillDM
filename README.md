@@ -52,6 +52,8 @@ Right-click the extension to turn automatic capture on or off. For short-lived, 
 
 ## Using WillDM
 
+- To switch drives, pause a direct download or select a failed one. Choose **Move transfer** in its details or right-click menu, select the destination, then choose **Move and resume**. Completed parts can be assembled offline. If you manually moved every part, select the folder containing them. Keep their original names.
+
 - Close the window to keep WillDM running in the system tray. Double-click its tray icon to reopen it or right-click and select **Exit WillDM** to fully quit. Before a manual installation, exit from the tray. The in-app updater exits automatically.
 - New downloads use file-type subfolders under your configured download folder. Existing files and in-progress transfers stay in their original locations. Choose a custom destination per download or disable organization in Settings.
 - **Ctrl+N** adds file links. **Ctrl+V** pastes a direct link or magnet. **Ctrl+F** searches your library.
@@ -74,6 +76,7 @@ Only download or share material when you have permission and the service allows 
 Use Windows x64 with .NET Framework 4.8 and PowerShell 7. From the repository root run `./work/wpf-build.ps1`. Run `./test.ps1` with Node.js installed to build and check the queue, transfer engine, torrent metadata and file selection, audio language selection, update package verification, and extension handoff. The browser extension lives in `outputs/Chrome`.
 
 Setup retrieves [yt-dlp](https://github.com/yt-dlp/yt-dlp), [Deno](https://github.com/denoland/deno), [FFmpeg builds](https://github.com/GyanD/codexffmpeg) and [aria2](https://github.com/aria2/aria2). Versions and SHA-256 checks are in `work/wpf/Fetch.cs`. These third-party executables are not bundled in the public installer.
+
 
 
 
