@@ -57,21 +57,23 @@ public partial class WillDM{
  var main=new DockPanel{Margin=new Thickness(26,25,26,17)};
  var buttons=Row(B("Torrent",()=>Torrent(""),false,"M5 15 L11 6 L19 16 Z M12 2 A3 3 0 1 1 11.99 2 M5 15 A3 3 0 1 1 4.99 15 M19 15 A3 3 0 1 1 18.99 15"),M(B("Video link",()=>Add(true),false,icons[6]),9,0,9),B("Add download",()=>Add(false),true,"M12 4 V20 M4 12 H20"));
  var top=Pair(Stack(heading,M(sub,0,4)),buttons);DockPanel.SetDock(top,Dock.Top);main.Children.Add(top);
- var men=new ContextMenu();Action<string,Action> item=(text,fn)=>{var mi=new MenuItem{Header=text};mi.Click+=(s,e)=>{fn();Save();RefreshRows();};men.Items.Add(mi);};
- item("Download details",Details);item("Move transfer…",()=>MoveTransfer(Selected().SingleOrDefault()));item("Video transfers",RestoreVideoTransfers);
- item("Per-download settings",()=>DownloadOptions(Selected().FirstOrDefault()));
- item("Pause selected",()=>Pause(Selected()));item("Resume selected",()=>Resume(Selected()));
- item("Open file",()=>{var j=Selected().FirstOrDefault();if(j!=null&&j.State=="Finished"){if(j.IsTorrent)Reveal(j);else if(File.Exists(j.PathName))Process.Start(j.PathName);}});
- item("Open folder",()=>Reveal(Selected().FirstOrDefault()));
- item("Copy download link",()=>{var j=Selected().FirstOrDefault();if(j!=null)Clipboard.SetText(j.Url);});
- item("Remove from list",Remove);men.Items.Add(new Separator());item("Pause all",()=>Pause(jobs));item("Resume paused",()=>Resume(jobs.Where(j=>j.State=="Paused")));men.Items.Add(new Separator());
- var power=new MenuItem{Header="Shut down after queue finishes",IsCheckable=true};power.Click+=(s,e)=>{if(power.IsChecked)ArmShutdown();else CancelShutdown();power.IsChecked=shutdownArmed;};men.Items.Add(power);
- men.Opened+=(s,e)=>{power.IsChecked=shutdownArmed;var selected=Selected();foreach(var menuItem in men.Items.OfType<MenuItem>()){string title=(string)menuItem.Header;if(title=="Move transfer…")menuItem.IsEnabled=selected.Length==1&&!selected[0].IsTorrent&&!selected[0].Busy&&selected[0].State!="Finished"&&selected[0].State!="Queued";else if(title=="Download details"||title=="Per-download settings"||title=="Copy download link")menuItem.IsEnabled=selected.Length==1;else if(title=="Pause selected")menuItem.IsEnabled=selected.Any(j=>Outstanding(j)&&j.State!="Pausing");else if(title=="Resume selected")menuItem.IsEnabled=selected.Any(j=>!j.Busy&&j.State!="Finished");else if(title=="Open file")menuItem.IsEnabled=selected.Length==1&&selected[0].State=="Finished";else if(title=="Remove from list")menuItem.IsEnabled=selected.Length>0&&!selected.Any(j=>j.Busy);}};
- list.PreviewMouseRightButtonDown+=(s,e)=>{var row=ItemsControl.ContainerFromElement(list,e.OriginalSource as DependencyObject) as ListBoxItem;if(row!=null&&!row.IsSelected){list.SelectedItems.Clear();row.IsSelected=true;}};
- var more=B("More  ▾",()=>men.IsOpen=true);men.PlacementTarget=more;men.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
+ var men=new ContextMenu();
+ list.PreviewMouseRightButtonDown+=(s,e)=>{
+  var row=ItemsControl.ContainerFromElement(list,e.OriginalSource as DependencyObject) as ListBoxItem;
+  if(row==null)list.SelectedItems.Clear();
+  else if(!row.IsSelected){list.SelectedItems.Clear();row.IsSelected=true;}
+ };
+ list.ContextMenuOpening+=(s,e)=>{
+  BuildCommands(men,false);
+  e.Handled=men.Items.Count==0;
+ };
+ var queueMenu=new ContextMenu();
+ var more=B("More  ▾",()=>{BuildCommands(queueMenu,true);queueMenu.IsOpen=true;});
+ queueMenu.PlacementTarget=more;
+ queueMenu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
  var priority=new ContextMenu();for(int i=2;i>=0;i--){int k=i;var mi=new MenuItem{Header=levels[k]+" priority"};mi.Click+=(s,e)=>{foreach(var j in Selected().Where(x=>x.State!="Finished"))j.Priority=k;Save();RefreshRows();};priority.Items.Add(mi);}
  order=B("Priority  ▾",()=>priority.IsOpen=true);priority.PlacementTarget=order;priority.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
- resume=B("Resume",()=>{Resume(Selected());Save();RefreshRows();});pause=B("Pause",()=>{Pause(Selected());Save();RefreshRows();});
+ resume=B("Resume",()=>{Resume(Selected().Where(CanResume));Save();RefreshRows();});pause=B("Pause",()=>{Pause(Selected().Where(CanPause));Save();RefreshRows();});
  var toolsRow=Row(resume,M(pause,7,0,7),order,M(B("Folder",()=>Reveal(Selected().FirstOrDefault()),false,folderIcon),7,0,7),more);
  var hint=M(T("Search files     Ctrl+F",13,grey),13);hint.IsHitTestVisible=false;var field=new Grid();field.Children.Add(search);field.Children.Add(hint);search.TextChanged+=(s,e)=>{hint.Visibility=search.Text==""?Visibility.Visible:Visibility.Collapsed;RefreshRows();};
  var toolsBar=M(Pair(toolsRow,field),0,25,0,17);DockPanel.SetDock(toolsBar,Dock.Top);main.Children.Add(toolsBar);
@@ -86,7 +88,64 @@ public partial class WillDM{
  static Grid Columns(UIElement[] elements){
  var r=new Grid{Margin=new Thickness(15,0,10,0)};int i=0;foreach(var el in elements){var w=new[]{3.6,1,1.45,1.6,1}[i];r.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(w,GridUnitType.Star)});Grid.SetColumn(el,i++);r.Children.Add(el);}return r;}
  Transfer[] Selected(){return list.SelectedItems.Cast<ListBoxItem>().Select(i=>(Transfer)i.Tag).ToArray();}
- void Enable(){var a=Selected();resume.IsEnabled=a.Any(j=>!j.Busy&&j.State!="Finished");pause.IsEnabled=a.Any(j=>j.Busy&&j.State!="Pausing"||j.State=="Queued");order.IsEnabled=a.Any(j=>j.State!="Finished");}
+ static bool CanPause(Transfer job){
+  return !job.Stop&&job.Busy&&job.State!="Pausing"||job.State=="Queued";
+ }
+ static bool CanResume(Transfer job){
+  return !job.Busy&&(job.State=="Paused"||job.State=="Failed");
+ }
+ void AddCommand(ContextMenu menu,string label,string icon,Action action,string color=dark){
+  var item=new MenuItem{Header=Row(Vector(icon,color,16),M(T(label,14,color),11))};
+  System.Windows.Automation.AutomationProperties.SetName(item,label);
+  item.Click+=(sender,args)=>{
+   try{action();Save();RefreshRows();}
+   catch(Exception error){MessageBox.Show(error.Message,"WillDM");}
+  };
+  menu.Items.Add(item);
+ }
+ void BuildCommands(ContextMenu menu,bool includeQueue){
+  menu.Items.Clear();
+  var selection=includeQueue?new Transfer[0]:Selected();
+  var single=selection.Length==1?selection[0]:null;
+  const string play="M6 4 L19 12 6 20 Z";
+  const string move="M3 5 H10 L13 8 H21 V19 H3 Z M7 14 H17 M14 11 L17 14 14 17";
+  const string info="M12 2 A10 10 0 1 1 11.99 2 M12 11 V17 M12 7 V7.5";
+  const string gear="M3 7 H8 M12 7 H21 M3 17 H13 M17 17 H21 M10 5 A2 2 0 1 1 9.99 5 M15 15 A2 2 0 1 1 14.99 15";
+  if(selection.Any(CanPause))AddCommand(menu,single==null?"Pause selected":"Pause",icons[3],()=>Pause(selection.Where(CanPause)),accent);
+  if(selection.Any(CanResume)){
+   string label=single==null?"Resume selected":single.State=="Failed"&&single.Done==0?"Retry":"Resume";
+   AddCommand(menu,label,play,()=>Resume(selection.Where(CanResume)),accent);
+  }
+  if(single!=null){
+   if(single.State=="Queued"&&single.Due>DateTime.Now)
+    AddCommand(menu,"Start now",play,()=>{if(single.State=="Queued")single.Due=DateTime.MinValue;});
+   if(single.State=="Finished"&&!single.IsTorrent&&File.Exists(single.PathName))
+    AddCommand(menu,"Open file",play,()=>Process.Start(single.PathName),accent);
+   if(!single.IsTorrent&&CanResume(single))
+    AddCommand(menu,"Move transfer…",move,()=>MoveTransfer(single));
+   AddCommand(menu,"Open folder",folderIcon,()=>Reveal(single));
+   AddCommand(menu,"Download details",info,()=>ShowTransfer(single));
+   if(single.State!="Finished")AddCommand(menu,"Download settings…",gear,()=>DownloadOptions(single));
+   Uri link;
+   if(Uri.TryCreate(single.Url,UriKind.Absolute,out link)&&(link.Scheme=="http"||link.Scheme=="https"||link.Scheme=="magnet"))
+    AddCommand(menu,link.Scheme=="magnet"?"Copy magnet link":"Copy download link","M9 8 H20 V21 H9 Z M5 16 H3 V3 H14 V5",()=>Clipboard.SetText(single.Url));
+  }
+  if(selection.Length>0&&!selection.Any(j=>j.Busy)){
+   if(menu.Items.Count>0)menu.Items.Add(new Separator());
+   AddCommand(menu,"Remove from list…","M4 6 H20 M9 6 V3 H15 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17",()=>{
+    if(Selected().SequenceEqual(selection))Remove();
+   },"#B23F35");
+  }
+  if(!includeQueue)return;
+  if(videoWindows.Count>0)AddCommand(menu,"Video transfers",icons[6],RestoreVideoTransfers);
+  if(jobs.Any(CanPause))AddCommand(menu,"Pause all",icons[3],()=>Pause(jobs.Where(CanPause)));
+  if(jobs.Any(j=>j.State=="Paused"))AddCommand(menu,"Resume paused",play,()=>Resume(jobs.Where(j=>j.State=="Paused")));
+  if(shutdownArmed||activeMedia>0||jobs.Any(Outstanding))
+   AddCommand(menu,shutdownArmed?"Cancel automatic shutdown":"Shut down after queue finishes","M12 2 V12 M7 5 A9 9 0 1 0 17 5",()=>{if(shutdownArmed)CancelShutdown();else ArmShutdown();});
+  if(menu.Items.Count==0)AddCommand(menu,"Open downloads folder",folderIcon,()=>Open(folder));
+ }
+
+ void Enable(){var a=Selected();resume.IsEnabled=a.Any(CanResume);pause.IsEnabled=a.Any(CanPause);order.IsEnabled=a.Any(j=>j.State!="Finished");}
  bool Match(Transfer j,int i){return i==0||i<6&&(j.State==labels[i]||i==1&&j.State=="Pausing")||i>=6&&new[]{"mp4 mkv avi mov webm","mp3 wav flac m4a ogg","pdf doc docx xlsx txt pptx","zip rar 7z tar gz","exe msi msix"}[i-6].Split(' ').Contains(Path.GetExtension(j.PathName).TrimStart('.').ToLowerInvariant());}
  void RefreshRows(){
  for(int i=0;i<nav.Length;i++){bool on=i==filter;string fg=on?"#77F3CE":"#D1DFEC";nav[i].Background=on?C("#194C50"):Brushes.Transparent;
